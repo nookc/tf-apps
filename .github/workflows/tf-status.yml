@@ -24,6 +24,7 @@ jobs:
       - name: Chuẩn bị
         env:
           P8: ${{ secrets.ASC_KEY_P8 }}
+          ALL_SECRETS: ${{ toJSON(secrets) }}
         run: bash ci/prep.sh none
       - name: Ghi trạng thái
         run: bash ci/push_status.sh

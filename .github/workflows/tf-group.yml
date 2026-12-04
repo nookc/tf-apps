@@ -29,6 +29,7 @@ jobs:
       - name: Chuẩn bị
         env:
           P8: ${{ secrets.ASC_KEY_P8 }}
+          ALL_SECRETS: ${{ toJSON(secrets) }}
         run: bash ci/prep.sh none
       - name: Tạo nhóm + link
         env:

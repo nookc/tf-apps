@@ -23,17 +23,22 @@ def main(app_dir, group):
     c = kit["review_contact"]
     app = os.environ["APP_ID"]
     tfp = os.path.join(app_dir, "testflight.json") if app_dir else ""
+    c = copied_contact(kit) or c
     if not tfp or not os.path.exists(tfp):
-        # App tự nhận (không có mã nguồn/testflight.json): giữ thông tin TestFlight đang có, chỉ đưa build vào nhóm
+        # App tự nhận (không có mã nguồn/testflight.json): giữ thông tin TestFlight đang có, chỉ đưa build vào nhóm.
+        # App ở tài khoản mới chưa có liên hệ duyệt thì điền liên hệ chép được (Apple bắt buộc).
+        st, r = asc.call_raw("GET", f"/betaAppReviewDetails/{app}")
+        at = (r or {}).get("data", {}).get("attributes", {}) if st < 300 else {}
+        if not at.get("contactEmail") and c.get("email"):
+            st, r = asc.call_raw("PATCH", f"/betaAppReviewDetails/{app}", {"data": {"type": "betaAppReviewDetails", "id": app, "attributes": {
+                "contactFirstName": c["first_name"], "contactLastName": c["last_name"], "contactPhone": c["phone"], "contactEmail": c["email"]}}})
+            print("  điền liên hệ duyệt (app chưa có):", "OK" if st < 300 else f"LỖI {st}")
+        locs = asc.call("GET", f"/apps/{app}/betaAppLocalizations").get("data", [])
+        if not any((x["attributes"].get("description") or "").strip() for x in locs):
+            print("::warning::App này chưa có Test Information (mô tả bản thử, email góp ý, chính sách). Điền 1 lần trong "
+                  "App Store Connect → TestFlight → Test Information, nếu không Apple sẽ không nhận gửi duyệt.")
         return add_to_group(app, group, "Bản cập nhật mới.")
     tf = json.load(open(tfp, encoding="utf-8"))
-    src = os.environ.get("CONTACT_FROM_APP") or kit.get("contact_from_app")  # tuỳ chọn: chép liên hệ duyệt từ app khác của cùng tài khoản
-    if src:
-        st, r = asc.call_raw("GET", f"/betaAppReviewDetails/{src}")
-        at = (r or {}).get("data", {}).get("attributes", {}) if st < 300 else {}
-        if at.get("contactEmail"):
-            c = {"first_name": at["contactFirstName"], "last_name": at["contactLastName"],
-                 "phone": at["contactPhone"], "email": at["contactEmail"]}
     loc = tf.get("locale", "vi")
 
     print("== Thông tin thử nghiệm (Test Information)")
@@ -58,6 +63,29 @@ def main(app_dir, group):
     print("  liên hệ + ghi chú cho người duyệt:", "OK" if st < 300 else f"LỖI {st} {json.dumps(r)[:300]}")
 
     add_to_group(app, group, tf.get("what_to_test", "Bản thử mới."))
+
+
+def copied_contact(kit):
+    """Liên hệ duyệt chép từ app contact_from_app (thử tài khoản đang dùng, rồi tài khoản chính). Không in ra log."""
+    src = os.environ.get("CONTACT_FROM_APP") or kit.get("contact_from_app")
+    if not src:
+        return None
+    tries = [None]
+    if os.environ.get("MAIN_ASC_KEY_ID") and os.environ["MAIN_ASC_KEY_ID"] != os.environ.get("ASC_KEY_ID"):
+        tries.append(("MAIN_ASC_KEY_ID", "MAIN_ASC_ISSUER_ID", "MAIN_ASC_KEY_PATH"))
+    cur = {k: os.environ.get(k) for k in ("ASC_KEY_ID", "ASC_ISSUER_ID", "ASC_KEY_PATH")}
+    try:
+        for t in tries:
+            if t:
+                os.environ.update(ASC_KEY_ID=os.environ[t[0]], ASC_ISSUER_ID=os.environ[t[1]], ASC_KEY_PATH=os.environ[t[2]])
+            st, r = asc.call_raw("GET", f"/betaAppReviewDetails/{src}")
+            at = (r or {}).get("data", {}).get("attributes", {}) if st < 300 else {}
+            if at.get("contactEmail"):
+                return {"first_name": at["contactFirstName"], "last_name": at["contactLastName"],
+                        "phone": at["contactPhone"], "email": at["contactEmail"]}
+    finally:
+        os.environ.update({k: v for k, v in cur.items() if v})
+    return None
 
 
 def add_to_group(app, group, what):

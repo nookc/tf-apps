@@ -24,11 +24,24 @@ STATE_VI = {
 
 
 def main(out):
+    import acct
     kit = json.load(open(os.path.join(HERE, "..", "kit.json"), encoding="utf-8"))
-    res = {"updated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "apps": {}}
+    res = {"updated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "apps": {}, "accounts": []}
     excl = set(kit.get("exclude_app_ids", []))
-    st, r = asc.call_raw("GET", "/apps?limit=200&fields[apps]=name,bundleId")
-    asc_apps = {x["attributes"]["bundleId"]: x for x in (r or {}).get("data", []) if x["id"] not in excl}
+    owner, asc_apps = {}, {}
+    acs = [a for a in acct.accounts(kit) if os.path.exists(a["path"])]
+    for a in acs:
+        acct.use(a)
+        st, r = asc.call_raw("GET", "/apps?limit=200&fields[apps]=name,bundleId")
+        n = 0
+        for x in (r or {}).get("data", []) if st < 300 else []:
+            b = x["attributes"]["bundleId"]
+            if x["id"] in excl or b in asc_apps:
+                continue
+            asc_apps[b], owner[b] = x, a
+            n += 1
+        res["accounts"].append({"name": a["name"], "key_id": a["key_id"], "team": a["team"], "apps": n,
+                                "error": "" if st < 300 else f"Apple từ chối key (HTTP {st})"})
     todo = [(a["bundle_id"], a["name"]) for a in kit["apps"]]
     if kit.get("auto_apps"):
         todo += [(b, x["attributes"]["name"]) for b, x in asc_apps.items() if b not in {t[0] for t in todo}]
@@ -36,8 +49,9 @@ def main(out):
         if bid not in asc_apps:
             res["apps"][bid] = {"name": name, "error": "chưa tạo app trên App Store Connect"}
             continue
+        acct.use(owner[bid])
         app = asc_apps[bid]["id"]
-        info = {"name": name, "app_id": app}
+        info = {"name": name, "app_id": app, "account": owner[bid]["name"]}
         q = urllib.parse.urlencode({"filter[app]": app, "sort": "-uploadedDate", "limit": "1",
                                     "include": "preReleaseVersion,buildBetaDetail"})
         st, r = asc.call_raw("GET", f"/builds?{q}")

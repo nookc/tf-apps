@@ -3,13 +3,10 @@
 #   prep.sh slug <slug>        (build từ mã nguồn)
 #   prep.sh bundle <bundle-id> (thả IPA)
 #   prep.sh none               (chỉ key + cấu hình chung)
-# Ghi ra GITHUB_ENV: PY, ASC_KEY_ID, ASC_ISSUER_ID, APPLE_TEAM_ID, ASC_KEY_PATH, và (nếu có app) BUNDLE_ID, APP_*, TF_GROUP, APP_ID
+# Ghi ra GITHUB_ENV: PY, ASC_KEY_ID, ASC_ISSUER_ID, APPLE_TEAM_ID, ASC_KEY_PATH, và (nếu có app) BUNDLE_ID, APP_*, TF_GROUP, APP_ID,
+# ACCOUNT_NAME (tài khoản Apple có app này), MAIN_ASC_* (tài khoản chính, để chép liên hệ duyệt)
 set -euo pipefail
 MODE="$1"; ARG="${2:-}"
-if [ -z "${P8:-}" ]; then
-  echo "::error::Chưa có secret ASC_KEY_P8. Vào Settings → Secrets and variables → Actions → New repository secret, tên ASC_KEY_P8, dán toàn bộ nội dung file .p8."
-  exit 1
-fi
 python3 -m venv "$RUNNER_TEMP/venv" >/dev/null
 "$RUNNER_TEMP/venv/bin/pip" install -q pyjwt cryptography
 PY="$RUNNER_TEMP/venv/bin/python"
@@ -18,8 +15,9 @@ echo "PY=$PY" >> "$GITHUB_ENV"
 "$PY" ci/kit.py env | tee -a "$GITHUB_ENV" > "$RUNNER_TEMP/kitenv"
 loadenv() { while IFS='=' read -r k v; do [ -n "$k" ] && export "$k=$v"; done < "$1"; }
 loadenv "$RUNNER_TEMP/kitenv"
+# Key của mọi tài khoản Apple (secret ASC_KEY_P8 + ASC_KEY_P8_<KEY ID>); thiếu hết thì dừng với hướng dẫn
+"$PY" ci/acct.py write
 KEY="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
-"$PY" ci/writekey.py "$KEY"
 echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"
 export ASC_KEY_PATH="$KEY"
 
@@ -41,6 +39,10 @@ case "$MODE" in
 esac
 cat "$RUNNER_TEMP/appenv" >> "$GITHUB_ENV"
 loadenv "$RUNNER_TEMP/appenv"
+# Chọn tài khoản Apple đang có app này (nhiều tài khoản trong 1 repo); app chưa có ở đâu thì dùng tài khoản chính
+"$PY" ci/acct.py pick "$BUNDLE_ID" > "$RUNNER_TEMP/acctenv"
+cat "$RUNNER_TEMP/acctenv" >> "$GITHUB_ENV"
+loadenv "$RUNNER_TEMP/acctenv"
 
 [ -z "${AUTO_FOUND:-}" ] && "$PY" ci/asc.py ensure-bundle "TF Kit $APP_SLUG"
 APP_ID=$("$PY" ci/asc.py find-app)
@@ -60,4 +62,4 @@ for X in ${EXCLUDE_APP_IDS:-}; do
   if [ "$X" = "$APP_ID" ]; then echo "::error::App $APP_ID nằm trong exclude_app_ids của kit.json, không tải lên."; exit 1; fi
 done
 echo "APP_ID=$APP_ID" >> "$GITHUB_ENV"
-echo "App: $APP_NAME · $BUNDLE_ID · id $APP_ID"
+echo "App: $APP_NAME · $BUNDLE_ID · id $APP_ID · tài khoản $ACCOUNT_NAME"

@@ -62,6 +62,9 @@
   .tf td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;padding-left:10px}
   .tf td.s{color:var(--muted);font-size:13px;text-align:right;padding-left:10px;white-space:nowrap}
   .tf tr.me td{font-weight:600}
+  .tf .acc{display:block;font-weight:400;color:var(--muted);font-size:12px}
+  .tf td.x{text-align:right;width:1%;padding-left:10px}
+  .tf td.x button{padding:4px 10px;font-size:13px}
   .grid2{display:grid;grid-template-columns:1fr 130px;gap:12px}
   .cur{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--go-soft);font-size:14px}
   /* chọn nhóm TestFlight */
@@ -97,6 +100,31 @@
     <div class="hint" id="tfUpd"></div>
   </section>
 
+  <!-- Tài khoản Apple Developer -->
+  <section id="acPanel" class="panel tf hidden">
+    <div class="row"><h2>Tài khoản Apple Developer</h2><button id="acClose">Đóng</button></div>
+    <p class="hint" style="margin-top:4px">Thả IPA vào là tự dùng đúng tài khoản đang có app đó. Không cần đăng nhập Apple.</p>
+    <table id="acTable"></table>
+    <div class="actions"><button id="acAddBtn">+ Thêm tài khoản</button></div>
+    <div id="acForm" class="newg hidden">
+      <label for="acP8">File key .p8</label>
+      <input id="acP8" type="file" accept=".p8">
+      <div class="grid2" style="margin-top:10px">
+        <div><label for="acIssuer">Issuer ID</label><input id="acIssuer" type="text" spellcheck="false" placeholder="xxxxxxxx-xxxx-…"></div>
+        <div><label for="acKey">Key ID</label><input id="acKey" type="text" spellcheck="false" maxlength="10" placeholder="Tự lấy"></div>
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <div><label for="acName">Tên (để bạn nhận ra)</label><input id="acName" type="text" maxlength="40" placeholder="vd Dev 2"></div>
+        <div><label for="acTeam">Team ID</label><input id="acTeam" type="text" spellcheck="false" maxlength="10" placeholder="Tự lấy"></div>
+      </div>
+      <div class="hint">Lấy key: <button class="link" id="acOpen">App Store Connect → Users and Access → Integrations</button>
+        → Team Keys → dấu + → quyền <b>Admin</b> → Generate → Download (.p8 chỉ tải được 1 lần).
+        Issuer ID ở ngay trên danh sách key. Key được kiểm tra với Apple rồi lưu mã hoá trong GitHub secret, không lưu trên máy này.</div>
+      <div class="actions"><button id="acSave" class="primary" style="width:auto">Kiểm tra và thêm</button><button id="acCancel">Huỷ</button></div>
+    </div>
+    <div id="acMsg" class="hidden"></div>
+  </section>
+
   <!-- Thiết lập token lần đầu -->
   <section id="setup" class="panel hidden">
     <label for="repoIn">Repo GitHub của kit</label>
@@ -105,7 +133,7 @@
     <input id="tok" type="password" placeholder="github_pat_…" autocomplete="off">
     <div class="hint">
       Tạo token: Repository access → <b>Only select repositories</b> → repo của kit;
-      Permissions → <b>Contents: Read and write</b>, <b>Actions: Read and write</b>.
+      Permissions → <b>Contents</b>, <b>Actions</b>, <b>Secrets</b>: Read and write (Secrets để thêm tài khoản Apple).
       Token chỉ lưu trên máy này.
     </div>
     <div class="actions">
@@ -194,7 +222,7 @@
     </div>
   </section>
 
-  <footer><span id="repoName"></span><button class="link" id="forget">Đổi repo / token</button></footer>
+  <footer><span id="repoName"></span><span><button class="link" id="acBtn">Tài khoản Apple</button> · <button class="link" id="forget">Đổi repo / token</button></span></footer>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -206,12 +234,14 @@ async function loadStatus(){
   const r = await api('/api/status');
   if (r.error){ $('tfUpd').textContent = r.error; show('tfPanel'); return; }
   tfStatus = r.status; const names = r.names, t = $('tfTable'); t.innerHTML = '';
+  const multiAcc = (tfStatus.accounts || []).length > 1;
   order = Object.keys(names).sort((a,b) => names[a].localeCompare(names[b], 'vi'));
   for (const bid of order){
     const a = (tfStatus.apps || {})[bid] || {}; const tr = document.createElement('tr');
     if (curFile && curFile.bundle === bid) tr.className = 'me';
     const cells = [names[bid] || bid, a.error ? '—' : `${a.version} · build ${a.build}`, a.error ? a.error : a.stateVi];
     cells.forEach((c,i) => { const td = document.createElement('td'); td.textContent = c; if (i===1) td.className='n'; if (i===2) td.className='s'; tr.appendChild(td); });
+    if (multiAcc && a.account){ const sp = document.createElement('span'); sp.className = 'acc'; sp.textContent = a.account; tr.firstChild.appendChild(sp); }
     t.appendChild(tr);
   }
   const d = new Date(tfStatus.updated);
@@ -428,6 +458,59 @@ $('gtoggle').onmousedown = e => { e.preventDefault(); if ($('glist').classList.c
 $('gmake').onclick = () => createGroup($('gname').value);
 $('gname').addEventListener('keydown', e => { if (e.key === 'Enter') createGroup($('gname').value); if (e.key === 'Escape') show('newg', false); });
 $('gcancel').onclick = () => show('newg', false);
+
+// ---- tài khoản Apple ----
+async function loadAccounts(){
+  const r = await api('/api/accounts'), t = $('acTable'); t.innerHTML = '';
+  const st = (tfStatus && tfStatus.accounts) || [];
+  for (const a of r.accounts || []){
+    const s = st.find(x => x.key_id === a.key_id), tr = document.createElement('tr');
+    const n = document.createElement('td'); n.textContent = a.name;
+    const sub = document.createElement('span'); sub.className = 'acc';
+    sub.textContent = `Key ${a.key_id}` + (a.team || (s && s.team) ? ` · Team ${a.team || s.team}` : '') + (a.main ? ' · chính' : '');
+    n.appendChild(sub);
+    const c = document.createElement('td'); c.className = 's';
+    c.textContent = s ? (s.error || `${s.apps} app`) : 'chưa đọc (bấm Làm mới)';
+    const x = document.createElement('td'); x.className = 'x';
+    if (!a.main){ const b = document.createElement('button'); b.textContent = 'Gỡ'; b.onclick = () => removeAcc(a); x.appendChild(b); }
+    tr.append(n, c, x); t.appendChild(tr);
+  }
+}
+function acMsg(text, bad){ const m = $('acMsg'); m.textContent = text; m.className = bad ? 'err' : 'cur'; show('acMsg', !!text); }
+$('acBtn').onclick = () => { show('acPanel'); loadAccounts(); $('acPanel').scrollIntoView({block: 'start'}); };
+$('acClose').onclick = () => show('acPanel', false);
+$('acAddBtn').onclick = () => { show('acForm'); acMsg(''); };
+$('acCancel').onclick = () => show('acForm', false);
+$('acOpen').onclick = () => api('/api/open?u=' + encodeURIComponent('https://appstoreconnect.apple.com/access/integrations/api'));
+$('acP8').onchange = e => { const f = e.target.files[0]; const m = f && f.name.match(/AuthKey_([A-Z0-9]{10})\.p8$/i); if (m) $('acKey').value = m[1].toUpperCase(); };
+$('acSave').onclick = async () => {
+  const f = $('acP8').files[0];
+  if (!f){ acMsg('Chọn file .p8 trước.', true); return; }
+  if (f.size > 10000){ acMsg('File này không giống key .p8.', true); return; }
+  $('acSave').disabled = true; acMsg('Đang kiểm tra key với Apple…');
+  const p8 = await f.text();
+  const r = await api('/api/account/add', {method:'POST', body: JSON.stringify({Name: $('acName').value, KeyID: $('acKey').value, Issuer: $('acIssuer').value, Team: $('acTeam').value, P8: p8})});
+  $('acSave').disabled = false;
+  if (r.error){ acMsg(r.error, true); return; }
+  $('acP8').value = ''; ['acIssuer','acKey','acName','acTeam'].forEach(id => $(id).value = '');
+  show('acForm', false);
+  const list = (r.apps || []).slice(0, 8).join(', ');
+  acMsg(`Đã thêm "${r.name}"${r.team ? ' (Team ' + r.team + ')' : ''}: ${(r.apps || []).length} app${list ? ' — ' + list : ''}. Đang làm mới danh sách app, khoảng 1 phút.`);
+  loadAccounts();
+  const before = tfStatus && tfStatus.updated;
+  for (let i = 0; i < 24; i++){
+    await new Promise(res => setTimeout(res, 5000));
+    await loadStatus();
+    if (tfStatus && tfStatus.updated !== before) break;
+  }
+  loadAccounts();
+};
+async function removeAcc(a){
+  if (!confirm(`Gỡ tài khoản "${a.name}" khỏi kit? Key của tài khoản này sẽ bị xoá khỏi GitHub (key trên Apple vẫn còn).`)) return;
+  const r = await api('/api/account/remove', {method:'POST', body: JSON.stringify({KeyID: a.key_id})});
+  if (r.error){ acMsg(r.error, true); return; }
+  acMsg(`Đã gỡ "${a.name}".`); loadAccounts();
+}
 
 init();
 </script>

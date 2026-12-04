@@ -18,12 +18,14 @@ def main(bundle, name):
     name = " ".join(name.split())
     if not name or len(name) > 50:
         sys.exit("Tên nhóm phải có 1–50 ký tự.")
+    import acct
     kit = json.load(open(os.path.join(HERE, "..", "kit.json"), encoding="utf-8"))
-    q = urllib.parse.urlencode({"filter[bundleId]": bundle, "fields[apps]": "name,bundleId"})
-    apps = [a for a in asc.call("GET", f"/apps?{q}").get("data", []) if a["attributes"]["bundleId"] == bundle]
-    if not apps:
-        sys.exit(f"Không có app nào với Bundle ID {bundle} trên App Store Connect.")
-    app = apps[0]["id"]
+    acct.pick(bundle)
+    found = acct.find_app(bundle)
+    if not found:
+        sys.exit(f"Không có app nào với Bundle ID {bundle} trong các tài khoản Apple của kit.")
+    apps = [found]
+    app = found["id"]
     if app in kit.get("exclude_app_ids", []):
         sys.exit(f"App {app} nằm trong exclude_app_ids của kit.json.")
     print("App:", apps[0]["attributes"]["name"], bundle, app)

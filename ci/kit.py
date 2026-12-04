@@ -27,8 +27,11 @@ def app_lines(a):
 
 def check(k):
     errs = []
-    if not re.fullmatch(r"[A-Z0-9]{10}", k.get("team_id", "")) or k["team_id"] == "ABCDE12345":
-        errs.append("team_id: điền Team ID 10 ký tự (developer.apple.com → Membership details)")
+    if k.get("team_id") and (not re.fullmatch(r"[A-Z0-9]{10}", k["team_id"]) or k["team_id"] == "ABCDE12345"):
+        errs.append("team_id: Team ID 10 ký tự (developer.apple.com → Membership details), hoặc để trống để tự lấy")
+    for a in k.get("accounts", []):
+        if not re.fullmatch(r"[A-Z0-9]{10}", a.get("asc_key_id", "")) or not re.fullmatch(r"[0-9a-f-]{36}", a.get("asc_issuer_id", "")):
+            errs.append(f"accounts '{a.get('name', '?')}': asc_key_id / asc_issuer_id sai dạng")
     if not re.fullmatch(r"[A-Z0-9]{10}", k.get("asc_key_id", "")) or k["asc_key_id"] == "XXXXXXXXXX":
         errs.append("asc_key_id: điền Key ID của App Store Connect API key")
     if not re.fullmatch(r"[0-9a-f-]{36}", k.get("asc_issuer_id", "")) or k["asc_issuer_id"].startswith("00000000"):

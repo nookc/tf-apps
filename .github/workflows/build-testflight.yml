@@ -47,6 +47,7 @@ jobs:
       - name: Chuẩn bị (key, kit.json, app trên App Store Connect)
         env:
           P8: ${{ secrets.ASC_KEY_P8 }}
+          ALL_SECRETS: ${{ toJSON(secrets) }}
           APP_IN: ${{ inputs.app }}
         run: bash ci/prep.sh slug "$APP_IN"
 

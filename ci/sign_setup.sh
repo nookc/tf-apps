@@ -9,9 +9,16 @@ set -euo pipefail
 D="$RUNNER_TEMP/sign"; mkdir -p "$D"
 REMOTE="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}"
 
-# 1. Thu hồi chứng chỉ tạm lần trước
-if git fetch -q "$REMOTE" ci-cert 2>/dev/null; then
-  git show FETCH_HEAD:state.json > "$D/old.json" 2>/dev/null && "$PY" ci/asc.py prune "$D/old.json" || true
+# 1. Thu hồi chứng chỉ tạm lần trước (mỗi tài khoản Apple một file state-<KEY ID>.json)
+SF="state-${ASC_KEY_ID}.json"
+mkdir -p "$D/state"
+if git -C "$D/state" init -q -b ci-cert && git -C "$D/state" fetch -q "$REMOTE" ci-cert 2>/dev/null; then
+  git -C "$D/state" checkout -q FETCH_HEAD -- . 2>/dev/null || true
+  # file cũ state.json (trước khi có nhiều tài khoản) là của tài khoản chính
+  if [ ! -f "$D/state/$SF" ] && [ -f "$D/state/state.json" ] && [ "${MAIN_ASC_KEY_ID:-$ASC_KEY_ID}" = "$ASC_KEY_ID" ]; then
+    git -C "$D/state" mv -f state.json "$SF" 2>/dev/null || mv "$D/state/state.json" "$D/state/$SF"
+  fi
+  [ -f "$D/state/$SF" ] && "$PY" ci/asc.py prune "$D/state/$SF" || true
 fi
 
 # 2. Tạo mới (nếu Apple báo đã đủ chứng chỉ thì dọn chứng chỉ tạm CI còn sót ở nơi khác rồi thử lại)
@@ -29,9 +36,9 @@ PROFILE_NAME=$(grep '^profile_name=' "$D/out.txt" | cut -d= -f2-)
 UUID=$(grep '^profile_uuid=' "$D/out.txt" | cut -d= -f2-)
 
 # 3. Lưu lại để lần sau thu hồi (kể cả khi các bước sau lỗi)
-mkdir -p "$D/state" && cp "$D/state.json" "$D/state/"
-( cd "$D/state" && git init -q -b ci-cert && git config user.name kit-ci && git config user.email kit-ci@users.noreply.github.com \
-  && git add state.json && git commit -q -m "chứng chỉ tạm ${GITHUB_RUN_ID:-}" && git push -q -f "$REMOTE" ci-cert )
+cp "$D/state.json" "$D/state/$SF"
+( cd "$D/state" && git config user.name kit-ci && git config user.email kit-ci@users.noreply.github.com \
+  && git add -A && git commit -q -m "chứng chỉ tạm ${GITHUB_RUN_ID:-}" && git push -q -f "$REMOTE" HEAD:ci-cert )
 
 # 4. Keychain tạm
 /usr/bin/openssl x509 -inform DER -in "$D/dist.cer" -out "$D/dist.pem"

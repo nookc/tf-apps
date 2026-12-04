@@ -77,6 +77,7 @@ func loadKit(token string) error {
 	if err := json.Unmarshal(raw, &k); err != nil {
 		return fmt.Errorf("kit.json sai cú pháp: %v", err)
 	}
+	parseAccounts(raw)
 	m := map[string]appInfo{}
 	for _, a := range k.Apps {
 		exe := a.Executable
