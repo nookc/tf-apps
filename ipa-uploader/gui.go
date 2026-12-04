@@ -293,6 +293,30 @@ func main() {
 		}
 		writeJSON(w, map[string]any{"ok": true})
 	})
+	// Tạo nhóm TestFlight mới có link công khai (chạy workflow tf-group.yml trên GitHub)
+	mux.HandleFunc("/api/newgroup", func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Bundle, Name string }
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		name := strings.Join(strings.Fields(body.Name), " ")
+		if name == "" || len([]rune(name)) > 50 {
+			writeJSON(w, map[string]any{"error": "Tên nhóm phải có 1–50 ký tự."})
+			return
+		}
+		mu.Lock()
+		_, ok := apps[body.Bundle]
+		mu.Unlock()
+		if !ok {
+			writeJSON(w, map[string]any{"error": "Chưa chọn app."})
+			return
+		}
+		err := gh(readToken(), "POST", "https://api.github.com/repos/"+repo+"/actions/workflows/tf-group.yml/dispatches",
+			map[string]any{"ref": "main", "inputs": map[string]string{"bundle": body.Bundle, "name": name}}, nil)
+		if err != nil {
+			writeJSON(w, map[string]any{"error": "Không tạo được link (token cần quyền Actions: Read and write): " + err.Error()})
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true, "name": name})
+	})
 	mux.HandleFunc("/api/open", func(w http.ResponseWriter, r *http.Request) {
 		u := r.URL.Query().Get("u")
 		if strings.HasPrefix(u, "https://") {

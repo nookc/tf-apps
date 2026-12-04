@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ghi trạng thái TestFlight (build mới nhất + link công khai) của mọi app trong kit.json ra JSON.
+"""Ghi trạng thái TestFlight (build mới nhất + mọi nhóm/link công khai) của mọi app trong kit.json ra JSON.
 exe IPA Uploader đọc file này (nhánh tf-status, file status.json).
 
   tf_status.py OUT.json
@@ -49,11 +49,17 @@ def main(out):
                         uploaded=b.get("uploadedDate", ""), state=state, stateVi=STATE_VI.get(state, state))
         else:
             info["error"] = "chưa có build"
-        st, r = asc.call_raw("GET", f"/apps/{app}/betaGroups?limit=50")
+        st, r = asc.call_raw("GET", f"/apps/{app}/betaGroups?limit=200")
+        groups = []
         for g in (r or {}).get("data", []):
-            if not g["attributes"]["isInternalGroup"] and g["attributes"].get("publicLinkEnabled"):
-                info["link"] = g["attributes"].get("publicLink")
-                break
+            a = g["attributes"]
+            if a["isInternalGroup"]:
+                continue
+            on = bool(a.get("publicLinkEnabled") and a.get("publicLink"))
+            groups.append({"name": a["name"], "link": a.get("publicLink") or "" if on else "", "on": on})
+            if on and "link" not in info:
+                info["link"] = a["publicLink"]
+        info["groups"] = sorted(groups, key=lambda x: (not x["on"], x["name"].lower()))
         res["apps"][bid] = info
     json.dump(res, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     print(json.dumps(res, ensure_ascii=False, indent=2))
