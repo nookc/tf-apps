@@ -32,6 +32,8 @@ def check(k):
     for a in k.get("accounts", []):
         if not re.fullmatch(r"[A-Z0-9]{10}", a.get("asc_key_id", "")) or not re.fullmatch(r"[0-9a-f-]{36}", a.get("asc_issuer_id", "")):
             errs.append(f"accounts '{a.get('name', '?')}': asc_key_id / asc_issuer_id sai dạng")
+        if str(a.get("slot", "")) not in [str(i) for i in range(2, 10)]:
+            errs.append(f"accounts '{a.get('name', '?')}': slot phải là số 2–9 (secret ASC_KEY_P8_<slot>)")
     if not re.fullmatch(r"[A-Z0-9]{10}", k.get("asc_key_id", "")) or k["asc_key_id"] == "XXXXXXXXXX":
         errs.append("asc_key_id: điền Key ID của App Store Connect API key")
     if not re.fullmatch(r"[0-9a-f-]{36}", k.get("asc_issuer_id", "")) or k["asc_issuer_id"].startswith("00000000"):

@@ -54,7 +54,14 @@ jobs:
       - name: Chuẩn bị (key, kit.json, app)
         env:
           P8: ${{ secrets.ASC_KEY_P8 }}
-          ALL_SECRETS: ${{ toJSON(secrets) }}
+          P8_2: ${{ secrets.ASC_KEY_P8_2 }}
+          P8_3: ${{ secrets.ASC_KEY_P8_3 }}
+          P8_4: ${{ secrets.ASC_KEY_P8_4 }}
+          P8_5: ${{ secrets.ASC_KEY_P8_5 }}
+          P8_6: ${{ secrets.ASC_KEY_P8_6 }}
+          P8_7: ${{ secrets.ASC_KEY_P8_7 }}
+          P8_8: ${{ secrets.ASC_KEY_P8_8 }}
+          P8_9: ${{ secrets.ASC_KEY_P8_9 }}
         run: bash ci/prep.sh bundle "$IPA_BUNDLE"
 
       - name: Kiểm tra IPA đúng app + đúng SDK

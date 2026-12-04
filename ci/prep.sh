@@ -15,7 +15,7 @@ echo "PY=$PY" >> "$GITHUB_ENV"
 "$PY" ci/kit.py env | tee -a "$GITHUB_ENV" > "$RUNNER_TEMP/kitenv"
 loadenv() { while IFS='=' read -r k v; do [ -n "$k" ] && export "$k=$v"; done < "$1"; }
 loadenv "$RUNNER_TEMP/kitenv"
-# Key của mọi tài khoản Apple (secret ASC_KEY_P8 + ASC_KEY_P8_<KEY ID>); thiếu hết thì dừng với hướng dẫn
+# Key của mọi tài khoản Apple (secret ASC_KEY_P8 + ASC_KEY_P8_2 … _9); thiếu hết thì dừng với hướng dẫn
 "$PY" ci/acct.py write
 KEY="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
 echo "ASC_KEY_PATH=$KEY" >> "$GITHUB_ENV"

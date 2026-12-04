@@ -2,9 +2,9 @@
 """Nhiều tài khoản Apple Developer trong một repo kit.
 
 Tài khoản chính: team_id / asc_key_id / asc_issuer_id ở đầu kit.json, key trong secret ASC_KEY_P8.
-Tài khoản thêm: kit.json "accounts": [{"name", "asc_key_id", "asc_issuer_id", "team_id"(tuỳ chọn)}],
-key trong secret ASC_KEY_P8_<KEY ID> (exe IPA Uploader tự thêm khi bấm "Thêm tài khoản").
-Workflow truyền mọi secret qua biến ALL_SECRETS (toJSON(secrets)); không in key ra log.
+Tài khoản thêm (tối đa 8): kit.json "accounts": [{"name", "slot" (2–9), "asc_key_id", "asc_issuer_id", "team_id"(tuỳ chọn)}],
+key trong secret ASC_KEY_P8_<slot> (exe IPA Uploader tự thêm khi bấm "Thêm tài khoản").
+Workflow truyền key qua biến P8, P8_2 … P8_9; không in key ra log.
 
   acct.py write              ghi key của mọi tài khoản ra ~/.appstoreconnect/private_keys
   acct.py pick BUNDLE_ID     in biến (KEY=VALUE) của tài khoản đang có app này (không có: tài khoản chính)
@@ -24,12 +24,9 @@ def kit():
 
 
 def secrets():
-    try:
-        s = json.loads(os.environ.get("ALL_SECRETS") or "{}")
-    except ValueError:
-        s = {}
-    if os.environ.get("P8"):
-        s.setdefault("ASC_KEY_P8", os.environ["P8"])
+    s = {"ASC_KEY_P8": os.environ.get("P8", "")}
+    for i in range(2, 10):
+        s[f"ASC_KEY_P8_{i}"] = os.environ.get(f"P8_{i}", "")
     return s
 
 
@@ -38,9 +35,9 @@ def accounts(k=None):
     acs = [{"name": k.get("account_name") or "Tài khoản chính", "key_id": k["asc_key_id"], "issuer": k["asc_issuer_id"],
             "team": k.get("team_id", ""), "secret": "ASC_KEY_P8", "main": True}]
     for a in k.get("accounts", []):
-        if a.get("asc_key_id") and a["asc_key_id"] != k["asc_key_id"]:
+        if a.get("asc_key_id") and a["asc_key_id"] != k["asc_key_id"] and str(a.get("slot", "")) in [str(i) for i in range(2, 10)]:
             acs.append({"name": a.get("name") or a["asc_key_id"], "key_id": a["asc_key_id"], "issuer": a["asc_issuer_id"],
-                        "team": a.get("team_id", ""), "secret": "ASC_KEY_P8_" + a["asc_key_id"], "main": False})
+                        "team": a.get("team_id", ""), "secret": f"ASC_KEY_P8_{a['slot']}", "main": False})
     for a in acs:
         a["path"] = os.path.join(KEYDIR, f"AuthKey_{a['key_id']}.p8")
     return acs
@@ -89,7 +86,7 @@ def pick(bundle, acs=None):
     """Tài khoản có app với Bundle ID này; không thấy thì tài khoản chính (hoặc tài khoản đầu tiên có key)."""
     acs = acs if acs is not None else [a for a in accounts() if os.path.exists(a["path"])]
     if not acs:
-        sys.exit("Không có tài khoản Apple nào có key (secret ASC_KEY_P8 / ASC_KEY_P8_<KEY ID>).")
+        sys.exit("Không có tài khoản Apple nào có key (secret ASC_KEY_P8 / ASC_KEY_P8_2 … _9).")
     for a in acs:
         use(a)
         if find_app(bundle):

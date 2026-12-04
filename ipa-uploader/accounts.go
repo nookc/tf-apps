@@ -1,7 +1,7 @@
 package main
 
 // Nhiều tài khoản Apple Developer: thêm bằng API key (.p8). Exe kiểm tra key trực tiếp với Apple,
-// rồi lưu key vào GitHub secret ASC_KEY_P8_<KEY ID> (mã hoá bằng khoá công khai của repo) và ghi tài khoản vào kit.json.
+// rồi lưu key vào GitHub secret ASC_KEY_P8_<slot 2–9> (mã hoá bằng khoá công khai của repo) và ghi tài khoản vào kit.json.
 // Key .p8 không được lưu trên máy này.
 
 import (
@@ -30,6 +30,7 @@ type acctInfo struct {
 	Issuer string `json:"issuer"`
 	Team   string `json:"team"`
 	Main   bool   `json:"main"`
+	Slot   int    `json:"slot,omitempty"`
 }
 
 var accts []acctInfo
@@ -52,6 +53,7 @@ func parseAccounts(raw []byte) {
 			KeyID  string `json:"asc_key_id"`
 			Issuer string `json:"asc_issuer_id"`
 			Team   string `json:"team_id"`
+			Slot   int    `json:"slot"`
 		} `json:"accounts"`
 	}
 	if json.Unmarshal(raw, &k) != nil {
@@ -70,7 +72,7 @@ func parseAccounts(raw []byte) {
 		if n == "" {
 			n = a.KeyID
 		}
-		l = append(l, acctInfo{Name: n, KeyID: a.KeyID, Issuer: a.Issuer, Team: a.Team})
+		l = append(l, acctInfo{Name: n, KeyID: a.KeyID, Issuer: a.Issuer, Team: a.Team, Slot: a.Slot})
 	}
 	accts = l
 }
@@ -296,8 +298,29 @@ func handleAccounts(mux *http.ServeMux) {
 		if name == "" {
 			name = "Tài khoản " + keyID
 		}
+		// chỗ lưu key: dùng lại chỗ của chính key này nếu thêm lại, không thì chỗ trống nhỏ nhất 2–9
+		mu.Lock()
+		slot, used := 0, map[int]bool{}
+		for _, a := range accts {
+			if !a.Main {
+				used[a.Slot] = true
+				if a.KeyID == keyID {
+					slot = a.Slot
+				}
+			}
+		}
+		mu.Unlock()
+		for i := 2; i <= 9 && slot == 0; i++ {
+			if !used[i] {
+				slot = i
+			}
+		}
+		if slot == 0 {
+			writeJSON(w, map[string]any{"error": "Đã đủ 8 tài khoản thêm. Gỡ bớt một tài khoản trước."})
+			return
+		}
 		token := readToken()
-		if err := putSecret(token, "ASC_KEY_P8_"+keyID, normalizeP8(body.P8)); err != nil {
+		if err := putSecret(token, fmt.Sprintf("ASC_KEY_P8_%d", slot), normalizeP8(body.P8)); err != nil {
 			writeJSON(w, map[string]any{"error": "Không lưu được key lên GitHub: " + ghPermErr(err, "Secrets")})
 			return
 		}
@@ -310,7 +333,7 @@ func handleAccounts(mux *http.ServeMux) {
 				}
 				out = append(out, x)
 			}
-			a := map[string]any{"name": name, "asc_key_id": keyID, "asc_issuer_id": issuer}
+			a := map[string]any{"name": name, "slot": slot, "asc_key_id": keyID, "asc_issuer_id": issuer}
 			if team != "" {
 				a["team_id"] = team
 			}
@@ -332,7 +355,8 @@ func handleAccounts(mux *http.ServeMux) {
 		var found *acctInfo
 		for i := range accts {
 			if accts[i].KeyID == body.KeyID {
-				found = &accts[i]
+				a := accts[i]
+				found = &a
 			}
 		}
 		mu.Unlock()
@@ -357,7 +381,9 @@ func handleAccounts(mux *http.ServeMux) {
 			writeJSON(w, map[string]any{"error": ghPermErr(err, "Contents")})
 			return
 		}
-		_ = gh(token, "DELETE", "https://api.github.com/repos/"+repo+"/actions/secrets/ASC_KEY_P8_"+body.KeyID, nil, nil)
+		if found.Slot >= 2 && found.Slot <= 9 {
+			_ = gh(token, "DELETE", fmt.Sprintf("https://api.github.com/repos/%s/actions/secrets/ASC_KEY_P8_%d", repo, found.Slot), nil, nil)
+		}
 		_ = gh(token, "POST", "https://api.github.com/repos/"+repo+"/actions/workflows/tf-status.yml/dispatches",
 			map[string]any{"ref": "main"}, nil)
 		writeJSON(w, map[string]any{"ok": true})
