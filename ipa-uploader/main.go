@@ -42,10 +42,13 @@ func cfgDir() string {
 
 func repoPath() string { return filepath.Join(cfgDir(), "repo.txt") }
 
+// defaultRepo: repo điền sẵn lần đầu (đặt khi build: -ldflags "-X main.defaultRepo=ten/repo").
+var defaultRepo = ""
+
 func loadRepo() string {
 	b, err := os.ReadFile(repoPath())
 	if err != nil {
-		return ""
+		return defaultRepo
 	}
 	return strings.TrimSpace(string(b))
 }

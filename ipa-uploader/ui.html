@@ -125,6 +125,8 @@
     <div id="acMsg" class="hidden"></div>
   </section>
 
+  <div id="dead" class="err hidden" role="alert" style="margin-bottom:12px">Exe đã tắt nên các nút không chạy. Đóng cửa sổ này và mở lại IPA-Uploader.exe.</div>
+
   <!-- Thiết lập token lần đầu -->
   <section id="setup" class="panel hidden">
     <label for="repoIn">Repo GitHub của kit</label>
@@ -275,7 +277,10 @@ $('refresh').onclick = async () => {
 };
 ['ver','bnum','dname'].forEach(id => $(id).addEventListener('input', updateCur));
 
-async function api(path, opts){ const r = await fetch(path, opts); return r.json(); }
+async function api(path, opts){
+  try { const r = await fetch(path, opts); return await r.json(); }
+  catch (e) { show('dead'); return {error: 'Exe đã tắt. Đóng cửa sổ này và mở lại IPA-Uploader.exe.'}; }
+}
 
 async function init(){
   const st = await api('/api/state');
@@ -286,7 +291,7 @@ async function init(){
   if (st.hasToken && st.preloaded) showFile(st.preloaded.id, st.preloaded.file);
   if (st.hasToken) loadStatus();
 }
-setInterval(() => fetch('/api/state').catch(()=>{}), 5000);
+setInterval(() => fetch('/api/state').then(() => show('dead', false)).catch(() => show('dead')), 5000);
 
 // token
 $('openTok').onclick = () => api('/api/open?u=' + encodeURIComponent('https://github.com/settings/personal-access-tokens/new'));

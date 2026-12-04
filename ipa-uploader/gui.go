@@ -331,20 +331,35 @@ func main() {
 		panic(err)
 	}
 	addr := "http://" + ln.Addr().String() + "/"
-	go openWindow(addr)
+	win := openWindow(addr)
 
-	// Tự thoát khi cửa sổ đã đóng (không còn ping) và không có việc đang chạy
-	go func() {
+	// Tự thoát khi đóng cửa sổ (và không có việc đang chạy).
+	// Có cửa sổ riêng: chờ tiến trình cửa sổ kết thúc. Không có (mở bằng trình duyệt thường): dựa vào ping,
+	// cho dư 10 phút vì trình duyệt làm chậm hẹn giờ khi cửa sổ bị ẩn/thu nhỏ (vd lúc đang đi tạo token).
+	exitWhenIdle := func() {
 		for {
-			time.Sleep(5 * time.Second)
 			mu.Lock()
-			idle := time.Since(lastPing) > 25*time.Second && running == 0
+			busy := running > 0
 			mu.Unlock()
-			if idle {
+			if !busy {
 				os.Exit(0)
 			}
+			time.Sleep(5 * time.Second)
 		}
-	}()
+	}
+	if win != nil {
+		go func() {
+			start := time.Now()
+			_ = win.Wait()
+			if time.Since(start) > 5*time.Second {
+				exitWhenIdle()
+			}
+			// cửa sổ giao cho tiến trình khác (đã mở sẵn): dùng ping
+			pingWatch(exitWhenIdle)
+		}()
+	} else {
+		go pingWatch(exitWhenIdle)
+	}
 	_ = http.Serve(ln, mux)
 }
 
@@ -505,8 +520,21 @@ func runJob(token string, f *ipaFile, ver, newName, build, link string, j *job) 
 }
 
 // Mở cửa sổ kiểu app bằng Edge/Chrome; không có thì mở trình duyệt mặc định.
-func openWindow(addr string) {
-	args := []string{"--app=" + addr, "--window-size=580,900", "--new-window"}
+func pingWatch(exit func()) {
+	for {
+		time.Sleep(5 * time.Second)
+		mu.Lock()
+		idle := time.Since(lastPing) > 10*time.Minute
+		mu.Unlock()
+		if idle {
+			exit()
+		}
+	}
+}
+
+func openWindow(addr string) *exec.Cmd {
+	args := []string{"--app=" + addr, "--window-size=580,900", "--new-window",
+		"--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"}
 	if runtime.GOOS == "windows" {
 		cands := []string{
 			os.Getenv("ProgramFiles(x86)") + `\Microsoft\Edge\Application\msedge.exe`,
@@ -517,11 +545,13 @@ func openWindow(addr string) {
 		for _, c := range cands {
 			if _, err := os.Stat(c); err == nil {
 				prof := filepath.Join(os.TempDir(), "ipa-uploader-window")
-				if exec.Command(c, append(args, "--user-data-dir="+prof)...).Start() == nil {
-					return
+				cmd := exec.Command(c, append(args, "--user-data-dir="+prof)...)
+				if cmd.Start() == nil {
+					return cmd
 				}
 			}
 		}
 	}
 	openURL(addr)
+	return nil
 }
