@@ -82,6 +82,12 @@
   #glist li.empty{cursor:default;color:var(--muted)}
   .newg{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#F6F8FB}
   .newrow{display:flex;gap:8px}
+  .wiz{margin:0;padding-left:22px;display:grid;gap:12px}
+  .wiz li{line-height:1.45}
+  .wiz li.done{color:var(--muted)}
+  .wiz li.done b{color:var(--go)}
+  .wstat{margin-top:4px;font-size:13px;color:var(--muted)}
+  .wstat.ok{color:var(--go);font-weight:600}
   .newrow input{flex:1}
   footer{margin-top:auto;color:var(--muted);font-size:12px;display:flex;justify-content:space-between}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -107,19 +113,28 @@
     <table id="acTable"></table>
     <div class="actions"><button id="acAddBtn">+ Thêm tài khoản</button></div>
     <div id="acForm" class="newg hidden">
-      <label for="acP8">File key .p8</label>
-      <input id="acP8" type="file" accept=".p8">
-      <div class="grid2" style="margin-top:10px">
-        <div><label for="acIssuer">Issuer ID</label><input id="acIssuer" type="text" spellcheck="false" placeholder="xxxxxxxx-xxxx-…"></div>
-        <div><label for="acKey">Key ID</label><input id="acKey" type="text" spellcheck="false" maxlength="10" placeholder="Tự lấy"></div>
-      </div>
-      <div class="grid2" style="margin-top:10px">
-        <div><label for="acName">Tên (để bạn nhận ra)</label><input id="acName" type="text" maxlength="40" placeholder="vd Dev 2"></div>
-        <div><label for="acTeam">Team ID</label><input id="acTeam" type="text" spellcheck="false" maxlength="10" placeholder="Tự lấy"></div>
-      </div>
-      <div class="hint">Lấy key: <button class="link" id="acOpen">App Store Connect → Users and Access → Integrations</button>
-        → Team Keys → dấu + → quyền <b>Admin</b> → Generate → Download (.p8 chỉ tải được 1 lần).
-        Issuer ID ở ngay trên danh sách key. Key được kiểm tra với Apple rồi lưu mã hoá trong GitHub secret, không lưu trên máy này.</div>
+      <ol class="wiz">
+        <li id="wz1"><b>Mở trang khoá API của Apple</b> và đăng nhập tài khoản dev (Apple ID + mã 2FA như bình thường).
+          <div class="actions" style="margin-top:6px"><button id="acOpen" class="primary" style="width:auto">Mở App Store Connect</button></div>
+          <div class="hint">Lần đầu thấy nút <b>Request Access</b> thì bấm, đồng ý điều khoản (chỉ chủ tài khoản bấm được).</div></li>
+        <li id="wz2"><b>Tạo key:</b> bấm dấu <b>+</b> cạnh "Active", đặt tên bất kỳ, Access chọn <b>Admin</b>, bấm <b>Generate</b>,
+          rồi bấm <b>Download</b> ở dòng key mới.
+          <div class="wstat" id="wsP8">Đang chờ file AuthKey_….p8 trong thư mục Downloads…</div></li>
+        <li id="wz3"><b>Copy Issuer ID:</b> trên trang đó, bấm nút copy cạnh <b>Issuer ID</b> (ngay trên danh sách key) rồi quay lại đây.
+          <div class="wstat" id="wsIss">Đang chờ Issuer ID…</div></li>
+      </ol>
+      <details id="acManual" style="margin-top:8px"><summary class="hint" style="cursor:pointer">Tự chọn file / điền tay</summary>
+        <label for="acP8" style="margin-top:8px">File key .p8</label>
+        <input id="acP8" type="file" accept=".p8">
+        <div class="grid2" style="margin-top:10px">
+          <div><label for="acIssuer">Issuer ID</label><input id="acIssuer" type="text" spellcheck="false" placeholder="xxxxxxxx-xxxx-…"></div>
+          <div><label for="acKey">Key ID</label><input id="acKey" type="text" spellcheck="false" maxlength="10" placeholder="Tự lấy"></div>
+        </div>
+        <div style="margin-top:10px"><label for="acTeam">Team ID</label><input id="acTeam" type="text" spellcheck="false" maxlength="10" placeholder="Tự lấy"></div>
+      </details>
+      <label for="acName" style="margin-top:10px">Tên tài khoản (để bạn nhận ra)</label>
+      <input id="acName" type="text" maxlength="40" placeholder="vd Dev 2">
+      <div class="hint">Đủ file key và Issuer ID là exe tự kiểm tra với Apple và thêm tài khoản. Key lưu mã hoá trong GitHub secret, không lưu trên máy này.</div>
       <div class="actions"><button id="acSave" class="primary" style="width:auto">Kiểm tra và thêm</button><button id="acCancel">Huỷ</button></div>
     </div>
     <div id="acMsg" class="hidden"></div>
@@ -484,23 +499,72 @@ async function loadAccounts(){
 function acMsg(text, bad){ const m = $('acMsg'); m.textContent = text; m.className = bad ? 'err' : 'cur'; show('acMsg', !!text); }
 $('acBtn').onclick = () => { show('acPanel'); loadAccounts(); $('acPanel').scrollIntoView({block: 'start'}); };
 $('acClose').onclick = () => show('acPanel', false);
-$('acAddBtn').onclick = () => { show('acForm'); acMsg(''); };
-$('acCancel').onclick = () => show('acForm', false);
-$('acOpen').onclick = () => api('/api/open?u=' + encodeURIComponent('https://appstoreconnect.apple.com/access/integrations/api'));
-$('acP8').onchange = e => { const f = e.target.files[0]; const m = f && f.name.match(/AuthKey_([A-Z0-9]{10})\.p8$/i); if (m) $('acKey').value = m[1].toUpperCase(); };
-$('acSave').onclick = async () => {
-  const f = $('acP8').files[0];
-  if (!f){ acMsg('Chọn file .p8 trước.', true); return; }
+let wzTimer = null, wzSince = 0, wzP8 = '', wzBusy = false, wzBad = '';
+function wzStop(){ clearInterval(wzTimer); wzTimer = null; window.removeEventListener('focus', wzClip); }
+function wzReset(){
+  wzP8 = ''; $('acP8').value = ''; ['acIssuer','acKey','acName','acTeam'].forEach(id => $(id).value = '');
+  ['wz1','wz2','wz3'].forEach(id => $(id).classList.remove('done'));
+  $('wsP8').textContent = 'Đang chờ file AuthKey_….p8 trong thư mục Downloads…'; $('wsP8').className = 'wstat';
+  $('wsIss').textContent = 'Đang chờ Issuer ID…'; $('wsIss').className = 'wstat';
+}
+async function wzTick(){
+  if (!wzP8){
+    const r = await api('/api/p8watch?since=' + wzSince);
+    if (r.found){
+      wzP8 = r.p8; $('acKey').value = r.keyId;
+      $('wz1').classList.add('done'); $('wz2').classList.add('done');
+      $('wsP8').textContent = `Đã thấy ${r.name} (Key ID ${r.keyId})`; $('wsP8').className = 'wstat ok';
+    }
+  }
+  await wzClip();
+  wzAuto();
+}
+async function wzClip(){
+  if ($('acIssuer').value.trim()) return;
+  const r = await api('/api/clip-issuer');
+  if (r.issuer && r.issuer !== wzBad){ $('acIssuer').value = r.issuer; wzIssOk(); wzAuto(); }
+}
+function wzIssOk(){ $('wz3').classList.add('done'); $('wsIss').textContent = 'Đã lấy Issuer ID ' + $('acIssuer').value.trim(); $('wsIss').className = 'wstat ok'; }
+function wzAuto(){ if (wzP8 && $('acIssuer').value.trim() && !wzBusy) addAccount(); }
+$('acAddBtn').onclick = () => {
+  show('acForm'); acMsg(''); wzReset();
+  wzSince = Math.floor(Date.now() / 1000);
+  wzStop(); wzTimer = setInterval(wzTick, 2000); window.addEventListener('focus', wzClip);
+};
+$('acCancel').onclick = () => { wzStop(); show('acForm', false); };
+$('acOpen').onclick = () => { api('/api/open?u=' + encodeURIComponent('https://appstoreconnect.apple.com/access/integrations/api')); $('wz1').classList.add('done'); };
+$('acP8').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
   if (f.size > 10000){ acMsg('File này không giống key .p8.', true); return; }
-  $('acSave').disabled = true; acMsg('Đang kiểm tra key với Apple…');
-  const p8 = await f.text();
-  const r = await api('/api/account/add', {method:'POST', body: JSON.stringify({Name: $('acName').value, KeyID: $('acKey').value, Issuer: $('acIssuer').value, Team: $('acTeam').value, P8: p8})});
+  wzP8 = await f.text();
+  const m = f.name.match(/AuthKey_([A-Z0-9]{10})/i); if (m) $('acKey').value = m[1].toUpperCase();
+  $('wsP8').textContent = 'Đã chọn ' + f.name; $('wsP8').className = 'wstat ok'; $('wz2').classList.add('done');
+};
+$('acIssuer').addEventListener('change', () => { if ($('acIssuer').value.trim()) wzIssOk(); });
+$('acSave').onclick = () => addAccount();
+async function addAccount(){
+  if (!wzP8){ acMsg('Chưa có file key .p8: làm bước 2, hoặc mở "Tự chọn file / điền tay".', true); return; }
+  if (!$('acIssuer').value.trim()){ acMsg('Chưa có Issuer ID: làm bước 3, hoặc điền tay.', true); return; }
+  wzBusy = true; $('acSave').disabled = true; acMsg('Đang kiểm tra key với Apple…');
+  let r;
+  for (let i = 0; i < 4; i++){
+    r = await api('/api/account/add', {method:'POST', body: JSON.stringify({Name: $('acName').value, KeyID: $('acKey').value, Issuer: $('acIssuer').value, Team: $('acTeam').value, P8: wzP8})});
+    // key vừa tạo có thể cần vài giây mới dùng được
+    if (!r.error || !/không nhận key/.test(r.error) || i === 3) break;
+    acMsg('Key mới tạo, đợi Apple kích hoạt rồi thử lại…');
+    await new Promise(res => setTimeout(res, 8000));
+  }
   $('acSave').disabled = false;
-  if (r.error){ acMsg(r.error, true); return; }
-  $('acP8').value = ''; ['acIssuer','acKey','acName','acTeam'].forEach(id => $(id).value = '');
-  show('acForm', false);
+  if (r.error){
+    acMsg(r.error, true);
+    // sai Issuer thì xoá để chờ copy lại đúng Issuer ID; giữ file key
+    if (/không nhận key/.test(r.error)){ wzBad = $('acIssuer').value.trim(); $('acIssuer').value = ''; $('wz3').classList.remove('done'); $('wsIss').textContent = 'Issuer ID vừa rồi không khớp key. Copy lại Issuer ID của đúng tài khoản…'; $('wsIss').className = 'wstat'; wzBusy = false; }
+    // lỗi khác (vd thiếu quyền token): không tự thử lại, sửa xong bấm "Kiểm tra và thêm"
+    return;
+  }
+  wzStop(); wzBusy = false; wzP8 = ''; show('acForm', false);
   const list = (r.apps || []).slice(0, 8).join(', ');
-  acMsg(`Đã thêm "${r.name}"${r.team ? ' (Team ' + r.team + ')' : ''}: ${(r.apps || []).length} app${list ? ' — ' + list : ''}. Đang làm mới danh sách app, khoảng 1 phút.`);
+  acMsg(`Đã thêm "${r.name}"${r.team ? ' (Team ' + r.team + ')' : ''}: ${(r.apps || []).length} app${list ? ': ' + list : ''}. Đang làm mới danh sách app, khoảng 1 phút. File .p8 trong Downloads có thể xoá hoặc cất đi.`);
   loadAccounts();
   const before = tfStatus && tfStatus.updated;
   for (let i = 0; i < 24; i++){
@@ -509,7 +573,7 @@ $('acSave').onclick = async () => {
     if (tfStatus && tfStatus.updated !== before) break;
   }
   loadAccounts();
-};
+}
 async function removeAcc(a){
   if (!confirm(`Gỡ tài khoản "${a.name}" khỏi kit? Key của tài khoản này sẽ bị xoá khỏi GitHub (key trên Apple vẫn còn).`)) return;
   const r = await api('/api/account/remove', {method:'POST', body: JSON.stringify({KeyID: a.key_id})});

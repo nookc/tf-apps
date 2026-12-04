@@ -318,6 +318,7 @@ func main() {
 		writeJSON(w, map[string]any{"ok": true, "name": name})
 	})
 	handleAccounts(mux)
+	handleKeyWizard(mux)
 	mux.HandleFunc("/api/open", func(w http.ResponseWriter, r *http.Request) {
 		u := r.URL.Query().Get("u")
 		if strings.HasPrefix(u, "https://") {
