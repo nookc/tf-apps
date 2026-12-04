@@ -1,0 +1,9 @@
+{
+  "locale": "vi",
+  "privacy_url": "https://nookc.github.io/camnang-army-privacy/demngay",
+  "feedback_email": "",
+  "description": "Đếm Ngày giúp bạn theo dõi còn bao nhiêu ngày tới các sự kiện quan trọng (sinh nhật, kỳ thi, chuyến đi, ngày lễ) hoặc đã bao nhiêu ngày kể từ một kỷ niệm. Thêm sự kiện, chọn ngày và biểu tượng, app tự đếm mỗi ngày. Không cần tài khoản, không kết nối mạng, dữ liệu chỉ lưu trên máy.",
+  "what_to_test": "Thêm vài sự kiện (tương lai và quá khứ), sửa/xoá sự kiện, đổi cách sắp xếp, ghim sự kiện lên đầu. Báo giúp nếu số ngày hiển thị sai.",
+  "review_notes": "Purpose: Đếm Ngày (Day Counter) is a simple offline countdown app. Users add events with a date and an emoji and see how many days are left until the event (or have passed since it).\nAudience: anyone who wants to track birthdays, exams, trips, holidays and anniversaries.\nHow to use: no login, no account, no sample files needed. Tap + to add an event (name, date, emoji), tap an event to edit, swipe left to delete, use the sort menu at the top right, long-press to pin.\nExternal services: none. No network access, no third-party SDKs, no analytics, no ads, no payments, no AI services. Data is stored only on the device (UserDefaults).\nRegions: the app works the same in all regions (Vietnamese interface).\nThird-party content: none. All text, icons and sample data are original; no copyrighted material.",
+  "demo_account": null
+}

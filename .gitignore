@@ -1,0 +1,6 @@
+*.p8
+*.mobileprovision
+*.p12
+.DS_Store
+__pycache__/
+*.xcodeproj/

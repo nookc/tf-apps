@@ -1,0 +1,33 @@
+# XcodeGen: workflow tạo file .xcodeproj từ file này. name = scheme = tên thư mục mã nguồn.
+name: DemNgay
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: vi
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"        # phiên bản đầu tiên; sau đó workflow giữ nguyên phiên bản trên TestFlight
+    CURRENT_PROJECT_VERSION: "1"    # số build, workflow tự tăng
+targets:
+  DemNgay:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: DemNgay
+        excludes:
+          - "Resources/**"
+      - path: DemNgay/Resources
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nookc.demngay   # workflow ghi đè bằng bundle_id trong kit.json
+        PRODUCT_NAME: DemNgay                            # = "executable" trong kit.json
+        INFOPLIST_FILE: Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: NO

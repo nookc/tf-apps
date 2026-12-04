@@ -1,0 +1,107 @@
+name: Upload IPA
+
+# Thả file .ipa (build bằng Xcode 26) vào một GitHub Release (hoặc dùng exe IPA Uploader) là tự:
+# nhận app theo Bundle ID trong kit.json → kiểm tra đúng là app đó → ký lại → tăng số build →
+# giữ phiên bản đang có trên TestFlight → tải lên → đưa vào nhóm công khai.
+# Trong phần mô tả Release có thể ghi:  build: 15   |  name: Tên hiển thị mới
+# Trong tên Release ghi v1.2.3 để đổi số phiên bản (lần đầu của phiên bản mới phải chờ Apple duyệt).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag của Release có đính kèm .ipa"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: asc-signing
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lấy IPA từ Release
+        env:
+          TAG_IN: ${{ inputs.tag }}
+          TAG_REL: ${{ github.event.release.tag_name }}
+        run: |
+          set -e
+          TAG="${TAG_IN:-$TAG_REL}"
+          mkdir -p "$RUNNER_TEMP/in"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" --pattern '*.ipa' --dir "$RUNNER_TEMP/in"
+          IPA=$(ls "$RUNNER_TEMP"/in/*.ipa 2>/dev/null | head -1)
+          test -n "$IPA" || { echo "::error::Release không có file .ipa nào"; exit 1; }
+          echo "IPA=$IPA" >> "$GITHUB_ENV"
+          echo "Dùng IPA: $(basename "$IPA") ($(du -h "$IPA" | cut -f1))"
+          T=$(mktemp -d); unzip -q -o "$IPA" 'Payload/*.app/Info.plist' -d "$T"
+          P=$(ls -d "$T"/Payload/*.app | head -1)/Info.plist
+          PB=/usr/libexec/PlistBuddy
+          echo "IPA_BUNDLE=$($PB -c 'Print :CFBundleIdentifier' "$P")" >> "$GITHUB_ENV"
+          echo "IPA_EXE=$($PB -c 'Print :CFBundleExecutable' "$P" 2>/dev/null || echo '?')" >> "$GITHUB_ENV"
+          echo "IPA_SDK=$($PB -c 'Print :DTPlatformVersion' "$P" 2>/dev/null || echo '0')" >> "$GITHUB_ENV"
+
+      - name: Chuẩn bị (key, kit.json, app)
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: bash ci/prep.sh bundle "$IPA_BUNDLE"
+
+      - name: Kiểm tra IPA đúng app + đúng SDK
+        run: |
+          if [ -n "$APP_EXECUTABLE" ] && [ "$IPA_EXE" != "$APP_EXECUTABLE" ]; then
+            echo "::error::IPA là app '$IPA_EXE', không phải $APP_NAME (cần '$APP_EXECUTABLE'). Mỗi app trên TestFlight chỉ nhận bản build của chính nó."
+            exit 1
+          fi
+          if [ "${IPA_SDK%%.*}" -lt 26 ] 2>/dev/null; then
+            echo "::error::IPA build bằng SDK iOS $IPA_SDK. Apple chỉ nhận app build bằng Xcode 26 (SDK iOS 26) trở lên."
+            exit 1
+          fi
+          echo "OK: $APP_NAME, SDK iOS $IPA_SDK"
+
+      - name: Số build + số phiên bản
+        env:
+          REL_NAME: ${{ github.event.release.name }}
+          REL_BODY: ${{ github.event.release.body }}
+        run: |
+          V=$(printf '%s' "$REL_NAME" | grep -oE '[vV][0-9]+(\.[0-9]+){1,2}' | head -1 | tr -d vV || true)
+          B=$(printf '%s\n' "$REL_BODY" | grep -iE '^\s*build\s*:' | head -1 | grep -oE '[0-9]{1,9}' | head -1 || true)
+          N=$(printf '%s\n' "$REL_BODY" | grep -iE '^\s*name\s*:' | head -1 | sed -E 's/^\s*[Nn][Aa][Mm][Ee]\s*:\s*//' | tr -d '\r' | cut -c1-30 || true)
+          echo "DISP_NAME=$N" >> "$GITHUB_ENV"
+          bash ci/next_numbers.sh "$V" "$B" "1.0"
+
+      - name: Chứng chỉ + profile tạm
+        run: bash ci/sign_setup.sh
+
+      - name: Ký lại IPA
+        run: |
+          bash ci/resign_ipa.sh "$IPA" "$RUNNER_TEMP/signed.ipa" "$BUNDLE_ID" "$BUILD_NO" \
+            "$PROFILE_PATH" "$SIGN_IDENTITY" "$VERSION" "$DISP_NAME"
+
+      - name: Tải lên App Store Connect
+        run: |
+          xcrun altool --upload-app -f "$RUNNER_TEMP/signed.ipa" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" \
+            --output-format normal 2>&1 | tee "$RUNNER_TEMP/altool.log" || true
+          grep -q "UPLOAD SUCCEEDED" "$RUNNER_TEMP/altool.log" || { echo "::error::Apple từ chối bản tải lên (xem log phía trên)."; exit 1; }
+
+      - name: TestFlight (nhóm công khai, gửi duyệt nếu cần)
+        run: '"$PY" ci/beta.py "$APP_DIR" "$TF_GROUP"'
+
+      - name: Cập nhật trạng thái cho exe
+        if: always()
+        run: bash ci/push_status.sh
+
+      - name: Dọn
+        if: always()
+        run: |
+          [ -n "${KEYCHAIN:-}" ] && security delete-keychain "$KEYCHAIN" || true
+          rm -rf "$RUNNER_TEMP/sign" ~/.appstoreconnect/private_keys

@@ -1,0 +1,29 @@
+name: TF Status
+
+# Ghi build TestFlight mới nhất + link công khai của mọi app trong kit.json ra nhánh tf-status (exe đọc).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 1 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tf-status
+  cancel-in-progress: true
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chuẩn bị
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: bash ci/prep.sh none
+      - name: Ghi trạng thái
+        run: bash ci/push_status.sh

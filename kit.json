@@ -1,0 +1,43 @@
+{
+  "_ghi_chu": "Repo PUBLIC: không ghi số điện thoại/email ở đây. Liên hệ duyệt TestFlight chép từ app contact_from_app. App trong tài khoản Apple tự được nhận (auto_apps), trừ exclude_app_ids.",
+  "team_id": "732936DZ3D",
+  "asc_key_id": "J3B64Q2C7D",
+  "asc_issuer_id": "b7a057a7-cf05-495b-b999-69dd6c063163",
+  "review_contact": {
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "phone": ""
+  },
+  "contact_from_app": "6841238573",
+  "auto_apps": true,
+  "exclude_app_ids": [
+    "6757438051"
+  ],
+  "apps": [
+    {
+      "slug": "chiatien",
+      "name": "Chia Tiền Nhóm - Chia Bill",
+      "bundle_id": "com.nookc.chiatien",
+      "scheme": "ChiaTien",
+      "executable": "ChiaTien",
+      "group": "Công khai"
+    },
+    {
+      "slug": "ghidiem",
+      "name": "Ghi Điểm - Sổ Điểm Bài",
+      "bundle_id": "com.nookc.ghidiem",
+      "scheme": "GhiDiem",
+      "executable": "GhiDiem",
+      "group": "Mew"
+    },
+    {
+      "slug": "demngay",
+      "name": "Đếm Ngày - Đếm Ngược Sự Kiện",
+      "bundle_id": "com.nookc.demngay",
+      "scheme": "DemNgay",
+      "executable": "DemNgay",
+      "group": "Công khai"
+    }
+  ]
+}

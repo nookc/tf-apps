@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>IPA Uploader</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#E8EDF3; --panel:#FFFFFF; --ink:#172033; --muted:#5B6577; --line:#D3DAE4;
+    --go:#0F766E; --go-ink:#FFFFFF; --go-soft:#E3F2F0; --warn:#B45309; --err:#B42318; --err-soft:#FDECEA;
+    --mono:"Cascadia Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh}
+  body{background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+       display:flex;flex-direction:column;padding:22px 22px 16px;gap:14px;user-select:none}
+  h1{font:600 22px/1.2 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin:2px 0 0;font-size:13.5px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .hidden{display:none!important}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px}
+  button:focus-visible,input:focus-visible,.drop:focus-visible{outline:3px solid #7CC4BC;outline-offset:2px}
+  button.primary{background:var(--go);border-color:var(--go);color:var(--go-ink);font-weight:600;padding:12px 16px;width:100%;font-size:16px}
+  button.primary:disabled{opacity:.45;cursor:default}
+  button.link{border:0;background:none;color:var(--go);padding:0;text-decoration:underline}
+  input[type=text],input[type=password]{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);user-select:text}
+  label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+  .hint{color:var(--muted);font-size:13px;margin-top:6px}
+
+  /* ô thả file */
+  .drop{border:2px dashed #AEB9C8;border-radius:12px;padding:34px 18px;text-align:center;background:#F6F8FB;transition:background .15s,border-color .15s;cursor:pointer}
+  .drop.over{background:var(--go-soft);border-color:var(--go)}
+  .drop .big{font-size:17px;font-weight:600}
+  .drop svg{width:42px;height:42px;color:var(--go);margin-bottom:8px}
+
+  /* thẻ app */
+  .app{display:flex;gap:14px;align-items:center}
+  .badge{width:52px;height:52px;border-radius:12px;background:var(--go);color:#fff;display:grid;place-items:center;font:700 22px/1 "Segoe UI",sans-serif;flex:none}
+  .app .name{font-weight:600;font-size:17px}
+  .app .meta{color:var(--muted);font-size:13px}
+  .mono{font-family:var(--mono);font-size:12.5px}
+  .row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+  .warn{background:#FEF3E2;color:var(--warn);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:12px}
+  .err{background:var(--err-soft);color:var(--err);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:12px}
+
+  /* các bước */
+  .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+  .steps li{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;color:var(--muted)}
+  .dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:13px;background:#fff}
+  .steps li.active{color:var(--ink)} .steps li.active .dot{border-color:var(--go);color:var(--go)}
+  .steps li.done .dot{background:var(--go);border-color:var(--go);color:#fff}
+  .steps li.bad .dot{background:var(--err);border-color:var(--err);color:#fff}
+  .steps .t{font-weight:600}
+  .bar{height:6px;background:#E5EAF0;border-radius:3px;overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;width:0;background:var(--go);transition:width .4s}
+  .result{font-size:15px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .tf h2{font:600 15px/1.3 "Segoe UI",system-ui,sans-serif;margin:0}
+  .tf table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+  .tf td{padding:7px 0;border-top:1px solid var(--line)}
+  .tf td.n{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;padding-left:10px}
+  .tf td.s{color:var(--muted);font-size:13px;text-align:right;padding-left:10px;white-space:nowrap}
+  .tf tr.me td{font-weight:600}
+  .grid2{display:grid;grid-template-columns:1fr 130px;gap:12px}
+  .cur{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--go-soft);font-size:14px}
+  footer{margin-top:auto;color:var(--muted);font-size:12px;display:flex;justify-content:space-between}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+  <header>
+    <h1>Đưa IPA lên TestFlight</h1>
+    <p class="sub">Thả file .ipa vào, phần ký và tải lên Apple chạy trên GitHub.</p>
+  </header>
+
+  <!-- Build hiện tại trên TestFlight -->
+  <section id="tfPanel" class="panel tf hidden">
+    <div class="row"><h2>Đang có trên TestFlight</h2><button id="refresh">Làm mới</button></div>
+    <table id="tfTable"></table>
+    <div class="hint" id="tfUpd"></div>
+  </section>
+
+  <!-- Thiết lập token lần đầu -->
+  <section id="setup" class="panel hidden">
+    <label for="repoIn">Repo GitHub của kit</label>
+    <input id="repoIn" type="text" placeholder="ten-github/ten-repo" autocomplete="off" style="margin-bottom:12px">
+    <label for="tok">GitHub token (lần đầu)</label>
+    <input id="tok" type="password" placeholder="github_pat_…" autocomplete="off">
+    <div class="hint">
+      Tạo token: Repository access → <b>Only select repositories</b> → repo của kit;
+      Permissions → <b>Contents: Read and write</b>, <b>Actions: Read and write</b>.
+      Token chỉ lưu trên máy này.
+    </div>
+    <div class="actions">
+      <button id="openTok">Mở trang tạo token</button>
+      <button id="saveTok" class="primary" style="width:auto">Lưu token</button>
+    </div>
+    <div id="tokErr" class="err hidden"></div>
+  </section>
+
+  <!-- Chọn file -->
+  <section id="pick" class="panel hidden">
+    <div id="drop" class="drop" tabindex="0" role="button" aria-label="Chọn hoặc thả file IPA">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      <div class="big">Thả file .ipa vào đây</div>
+      <div class="hint">hoặc bấm để chọn file</div>
+    </div>
+    <input id="fileIn" type="file" accept=".ipa" class="hidden">
+  </section>
+
+  <!-- File đã chọn -->
+  <section id="file" class="panel hidden">
+    <div class="app">
+      <div class="badge" id="badge">?</div>
+      <div style="flex:1;min-width:0">
+        <div class="name" id="appName"></div>
+        <div class="meta mono" id="bundle"></div>
+        <div class="meta" id="fileMeta"></div>
+      </div>
+      <button id="change">Đổi file</button>
+    </div>
+    <div id="cur" class="cur hidden"></div>
+    <div id="fileErr" class="err hidden"></div>
+    <div id="verBox" style="margin-top:16px">
+      <div class="grid2">
+        <div>
+          <label for="dname">Tên hiển thị</label>
+          <input id="dname" type="text" maxlength="30">
+        </div>
+        <div>
+          <label for="bnum">Số build</label>
+          <input id="bnum" type="text" inputmode="numeric" placeholder="Tự tăng">
+        </div>
+      </div>
+      <div class="hint" style="margin-bottom:14px">Tên hiện dưới icon trên iPhone. Số build để trống là tự tăng; gõ số thì phải lớn hơn build đang có.</div>
+      <label for="ver">Số phiên bản</label>
+      <input id="ver" type="text" placeholder="Để trống = giữ phiên bản đang có trên TestFlight">
+      <div class="hint">Để trống: người thử có bản mới sau khoảng 15–40 phút, không chờ duyệt.
+        Gõ số mới (vd <span class="mono">1.0.2</span>): lần đầu phải chờ Apple duyệt vài giờ. Số build luôn tự tăng.</div>
+      <div style="margin-top:16px"><button id="go" class="primary">Đưa lên TestFlight</button></div>
+    </div>
+  </section>
+
+  <!-- Tiến trình -->
+  <section id="prog" class="panel hidden">
+    <ol class="steps">
+      <li id="s1"><div class="dot">1</div><div><div class="t">Tải IPA lên GitHub</div><div class="bar"><i id="b1"></i></div></div></li>
+      <li id="s2"><div class="dot">2</div><div><div class="t">Ký lại và tải lên TestFlight</div><div class="hint" id="m2">Thường 5–10 phút</div><div class="bar"><i id="b2"></i></div></div></li>
+      <li id="s3"><div class="dot">3</div><div><div class="t">Xong</div></div></li>
+    </ol>
+    <p id="msg" class="result"></p>
+    <div class="actions">
+      <button id="tf" class="primary hidden" style="width:auto">Mở link TestFlight</button>
+      <button id="log" class="hidden">Xem log</button>
+      <button id="again" class="hidden">Gửi file khác</button>
+    </div>
+  </section>
+
+  <footer><span id="repoName"></span><button class="link" id="forget">Đổi repo / token</button></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const show = (id, on=true) => $(id).classList.toggle('hidden', !on);
+let fileId = null, jobId = null, runURL = '', tfURL = '', curFile = null, tfStatus = null;
+
+let order = [];
+async function loadStatus(){
+  const r = await api('/api/status');
+  if (r.error){ $('tfUpd').textContent = r.error; show('tfPanel'); return; }
+  tfStatus = r.status; const names = r.names, t = $('tfTable'); t.innerHTML = '';
+  order = Object.keys(names).sort((a,b) => names[a].localeCompare(names[b], 'vi'));
+  for (const bid of order){
+    const a = (tfStatus.apps || {})[bid] || {}; const tr = document.createElement('tr');
+    if (curFile && curFile.bundle === bid) tr.className = 'me';
+    const cells = [names[bid] || bid, a.error ? '—' : `${a.version} · build ${a.build}`, a.error ? a.error : a.stateVi];
+    cells.forEach((c,i) => { const td = document.createElement('td'); td.textContent = c; if (i===1) td.className='n'; if (i===2) td.className='s'; tr.appendChild(td); });
+    t.appendChild(tr);
+  }
+  const d = new Date(tfStatus.updated);
+  $('tfUpd').textContent = 'Cập nhật lúc ' + d.toLocaleString('vi-VN');
+  show('tfPanel'); updateCur();
+}
+function updateCur(){
+  if (!curFile || !curFile.allowed || !tfStatus){ show('cur', false); return; }
+  const a = (tfStatus.apps || {})[curFile.bundle];
+  if (!a || a.error){ $('cur').textContent = 'Chưa có build nào trên TestFlight. Bản này sẽ là build đầu tiên.'; show('cur'); return; }
+  const n = parseInt(a.build, 10), want = parseInt($('bnum').value, 10);
+  const nb = !isNaN(want) && (isNaN(n) || want > n) ? want : (isNaN(n) ? 'mới' : n + 1);
+  const nm = $('dname').value.trim();
+  $('cur').textContent = `Trên TestFlight: phiên bản ${a.version}, build ${a.build} (${a.stateVi}). Bản này sẽ lên phiên bản ${$('ver').value.trim().replace(/^v/i,'') || a.version}, build ${nb}` + (nm && nm !== curFile.display ? `, tên "${nm}".` : '.');
+  if (!isNaN(want) && !isNaN(n) && want <= n) $('cur').textContent += ` Số build ${want} không lớn hơn ${n} nên sẽ tự tăng.`;
+  show('cur');
+}
+$('refresh').onclick = async () => {
+  $('refresh').disabled = true; $('refresh').textContent = 'Đang lấy…';
+  const before = tfStatus && tfStatus.updated;
+  const r = await api('/api/refresh');
+  if (r.error){ $('tfUpd').textContent = r.error; $('refresh').disabled = false; $('refresh').textContent = 'Làm mới'; return; }
+  for (let i = 0; i < 24; i++){
+    await new Promise(res => setTimeout(res, 5000));
+    await loadStatus();
+    if (tfStatus && tfStatus.updated !== before) break;
+  }
+  $('refresh').disabled = false; $('refresh').textContent = 'Làm mới';
+};
+['ver','bnum','dname'].forEach(id => $(id).addEventListener('input', updateCur));
+
+async function api(path, opts){ const r = await fetch(path, opts); return r.json(); }
+
+async function init(){
+  const st = await api('/api/state');
+  $('repoName').textContent = st.repo || '';
+  if (st.repo) $('repoIn').value = st.repo;
+  if (st.kitErr){ $('tokErr').textContent = st.kitErr; show('tokErr'); }
+  show('setup', !st.hasToken); show('pick', st.hasToken && !st.preloaded);
+  if (st.hasToken && st.preloaded) showFile(st.preloaded.id, st.preloaded.file);
+  if (st.hasToken) loadStatus();
+}
+setInterval(() => fetch('/api/state').catch(()=>{}), 5000);
+
+// token
+$('openTok').onclick = () => api('/api/open?u=' + encodeURIComponent('https://github.com/settings/personal-access-tokens/new'));
+$('saveTok').onclick = async () => {
+  show('tokErr', false); $('saveTok').disabled = true;
+  const r = await api('/api/token', {method:'POST', body: JSON.stringify({Token: $('tok').value, Repo: $('repoIn').value})});
+  $('saveTok').disabled = false;
+  if (r.error){ $('tokErr').textContent = r.error; show('tokErr'); return; }
+  $('tok').value = ''; init();
+};
+$('forget').onclick = async () => { if (confirm('Xoá token đang lưu để nhập token mới?')) { await api('/api/forget-token'); location.reload(); } };
+
+// chọn file
+const drop = $('drop');
+drop.onclick = () => $('fileIn').click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') $('fileIn').click(); };
+$('fileIn').onchange = e => e.target.files[0] && sendFile(e.target.files[0]);
+['dragenter','dragover'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t==='drop' || e.target===drop) drop.classList.remove('over'); }));
+document.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f && !$('pick').classList.contains('hidden')) sendFile(f); });
+
+async function sendFile(f){
+  drop.querySelector('.big').textContent = 'Đang đọc ' + f.name + '…';
+  const r = await api('/api/inspect', {method:'POST', body: f, headers: {'X-Filename': encodeURIComponent(f.name)}});
+  drop.querySelector('.big').textContent = 'Thả file .ipa vào đây';
+  showFile(r.id, r.file);
+}
+
+function showFile(id, f){
+  fileId = id;
+  show('pick', false); show('file'); show('prog', false);
+  $('appName').textContent = f.app || f.name;
+  $('badge').textContent = (f.app || f.name || '?').trim()[0].toUpperCase();
+  $('bundle').textContent = f.bundle || '';
+  $('fileMeta').textContent = f.bundle ? `Trong file: phiên bản ${f.version}, build ${f.build} · SDK iOS ${f.sdk || '?'} · iOS tối thiểu ${f.minos || '?'} · ${f.size} MB` : `${f.size} MB`;
+  $('fileErr').textContent = f.error || f.warn || ''; show('fileErr', !!(f.error || f.warn));
+  $('fileErr').className = f.error ? 'err' : 'warn';
+  show('verBox', f.allowed); $('ver').value = ''; $('bnum').value = ''; $('dname').value = f.display || '';
+  curFile = f; updateCur(); if (tfStatus) loadStatus();
+}
+$('change').onclick = () => { show('file', false); show('pick'); };
+
+// gửi
+$('go').onclick = async () => {
+  $('go').disabled = true;
+  const r = await api('/api/start', {method:'POST', body: JSON.stringify({ID: fileId, Version: $('ver').value, Name: $('dname').value, Build: $('bnum').value})});
+  $('go').disabled = false;
+  if (r.error){ $('fileErr').textContent = r.error; $('fileErr').className = 'err'; show('fileErr'); return; }
+  jobId = r.job; show('file', false); show('prog');
+  ['tf','log','again'].forEach(b => show(b, false)); $('msg').textContent = '';
+  poll();
+};
+
+async function poll(){
+  const j = await api('/api/job?id=' + jobId);
+  if (j){
+    runURL = j.run || ''; tfURL = j.tf || '';
+    ['s1','s2','s3'].forEach((s,i) => {
+      const n = i + 1, el = $(s);
+      el.className = n < j.stage || (j.done && j.ok) ? 'done' : (n === j.stage ? (j.done && !j.ok ? 'bad' : 'active') : '');
+    });
+    $('b1').style.width = (j.stage > 1 ? 100 : j.pct) + '%';
+    $('b2').style.width = (j.stage > 2 ? 100 : (j.stage === 2 ? j.pct : 0)) + '%';
+    if (j.stage === 2 && !j.done) $('m2').textContent = j.msg;
+    if (j.done){
+      $('msg').textContent = (j.ok ? '🎉 ' : '❌ ') + j.msg;
+      show('tf', j.ok && !!tfURL); show('log', !!runURL); show('again');
+      if (j.ok) loadStatus();
+      return;
+    }
+  }
+  setTimeout(poll, 2000);
+}
+$('tf').onclick = () => api('/api/open?u=' + encodeURIComponent(tfURL));
+$('log').onclick = () => api('/api/open?u=' + encodeURIComponent(runURL));
+$('again').onclick = () => { show('prog', false); show('pick'); };
+
+init();
+</script>
+</body>
+</html>
