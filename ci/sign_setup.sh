@@ -14,8 +14,17 @@ if git fetch -q "$REMOTE" ci-cert 2>/dev/null; then
   git show FETCH_HEAD:state.json > "$D/old.json" 2>/dev/null && "$PY" ci/asc.py prune "$D/old.json" || true
 fi
 
-# 2. Tạo mới
-"$PY" ci/asc.py setup "$D" > "$D/out.txt"
+# 2. Tạo mới (nếu Apple báo đã đủ chứng chỉ thì dọn chứng chỉ tạm CI còn sót ở nơi khác rồi thử lại)
+if ! "$PY" ci/asc.py setup "$D" > "$D/out.txt" 2> "$D/err.txt"; then
+  cat "$D/err.txt" >&2
+  if grep -q "current Distribution certificate\|maximum number" "$D/err.txt"; then
+    echo "Đủ giới hạn chứng chỉ của Apple → dọn chứng chỉ tạm cũ của CI rồi thử lại"
+    "$PY" ci/asc.py prune-ci
+    "$PY" ci/asc.py setup "$D" > "$D/out.txt"
+  else
+    exit 1
+  fi
+fi
 PROFILE_NAME=$(grep '^profile_name=' "$D/out.txt" | cut -d= -f2-)
 UUID=$(grep '^profile_uuid=' "$D/out.txt" | cut -d= -f2-)
 

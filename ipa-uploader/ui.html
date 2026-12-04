@@ -133,6 +133,9 @@
           <input id="bnum" type="text" inputmode="numeric" placeholder="Tự tăng">
         </div>
       </div>
+      <label for="tflink" style="margin-top:12px">Link nhóm TestFlight</label>
+      <input id="tflink" type="text" placeholder="https://testflight.apple.com/join/…">
+      <div class="hint">Dán link của nhóm muốn đưa bản này vào. Điền sẵn link hiện tại; để trống = nhóm mặc định.</div>
       <div class="hint" style="margin-bottom:14px">Tên hiện dưới icon trên iPhone. Số build để trống là tự tăng; gõ số thì phải lớn hơn build đang có.</div>
       <label for="ver">Số phiên bản</label>
       <input id="ver" type="text" placeholder="Để trống = giữ phiên bản đang có trên TestFlight">
@@ -180,6 +183,7 @@ async function loadStatus(){
   const d = new Date(tfStatus.updated);
   $('tfUpd').textContent = 'Cập nhật lúc ' + d.toLocaleString('vi-VN');
   show('tfPanel'); updateCur();
+  if (curFile && !$('tflink').value){ const a = (tfStatus.apps || {})[curFile.bundle]; if (a && a.link) $('tflink').value = a.link; }
 }
 function updateCur(){
   if (!curFile || !curFile.allowed || !tfStatus){ show('cur', false); return; }
@@ -256,6 +260,7 @@ function showFile(id, f){
   $('fileErr').textContent = f.error || f.warn || ''; show('fileErr', !!(f.error || f.warn));
   $('fileErr').className = f.error ? 'err' : 'warn';
   show('verBox', f.allowed); $('ver').value = ''; $('bnum').value = ''; $('dname').value = f.display || '';
+  { const a = tfStatus && tfStatus.apps && tfStatus.apps[f.bundle]; $('tflink').value = (a && a.link) || ''; }
   curFile = f; updateCur(); if (tfStatus) loadStatus();
 }
 $('change').onclick = () => { show('file', false); show('pick'); };
@@ -263,7 +268,7 @@ $('change').onclick = () => { show('file', false); show('pick'); };
 // gửi
 $('go').onclick = async () => {
   $('go').disabled = true;
-  const r = await api('/api/start', {method:'POST', body: JSON.stringify({ID: fileId, Version: $('ver').value, Name: $('dname').value, Build: $('bnum').value})});
+  const r = await api('/api/start', {method:'POST', body: JSON.stringify({ID: fileId, Version: $('ver').value, Name: $('dname').value, Build: $('bnum').value, Link: $('tflink').value.trim()})});
   $('go').disabled = false;
   if (r.error){ $('fileErr').textContent = r.error; $('fileErr').className = 'err'; show('fileErr'); return; }
   jobId = r.job; show('file', false); show('prog');

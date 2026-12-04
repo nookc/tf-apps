@@ -17,6 +17,10 @@ on:
         description: "Số build. Để TRỐNG = tự tăng"
         required: false
         default: ""
+      link:
+        description: "Link TestFlight của nhóm muốn đưa bản này vào (để trống = nhóm trong kit.json)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -106,6 +110,8 @@ jobs:
           grep -q "UPLOAD SUCCEEDED" "$RUNNER_TEMP/altool.log" || { echo "::error::Apple từ chối bản tải lên (xem log phía trên)."; exit 1; }
 
       - name: TestFlight (thông tin thử nghiệm, link công khai, gửi duyệt)
+        env:
+          TF_LINK: ${{ inputs.link }}
         run: '"$PY" ci/beta.py "$APP_DIR" "$TF_GROUP"'
 
       - name: Cập nhật trạng thái cho exe

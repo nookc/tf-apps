@@ -20,6 +20,7 @@ Biến môi trường: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH, BUNDLE_ID, APP_I
 """
 import base64
 import json
+import re
 import os
 import subprocess
 import sys
@@ -77,6 +78,31 @@ def prune(state_path):
     if st.get("certId"):
         call("DELETE", f"/certificates/{st['certId']}", ok404=True)
         print("Đã thu hồi chứng chỉ tạm cũ", st["certId"])
+
+
+CI_PROFILE = re.compile(r"^(TF Kit \S+|[A-Za-z0-9]+ CI) \d{6,}$")
+
+
+def prune_ci():
+    """Thu hồi chứng chỉ tạm do CI tạo mà lần trước chưa dọn (vd chạy ở repo khác).
+    Chỉ đụng chứng chỉ gắn với profile tên kiểu "<Tên> CI <số lần chạy>" / "TF Kit <app> <số lần chạy>"
+    và KHÔNG được profile nào khác (do người dùng tạo) dùng."""
+    r = call("GET", "/profiles?limit=200&include=certificates&fields[profiles]=name,certificates")
+    ci_certs, other_certs, ci_profiles = set(), set(), []
+    for p in r.get("data", []):
+        certs = {c["id"] for c in p.get("relationships", {}).get("certificates", {}).get("data", []) or []}
+        if CI_PROFILE.match(p["attributes"].get("name", "")):
+            ci_certs |= certs
+            ci_profiles.append(p["id"])
+        else:
+            other_certs |= certs
+    for pid in ci_profiles:
+        call("DELETE", f"/profiles/{pid}", ok404=True)
+    n = 0
+    for cid in ci_certs - other_certs:
+        call("DELETE", f"/certificates/{cid}", ok404=True)
+        n += 1
+    print(f"Đã dọn {len(ci_profiles)} profile tạm và {n} chứng chỉ tạm của CI.")
 
 
 def setup(workdir):

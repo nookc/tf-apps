@@ -213,7 +213,7 @@ func main() {
 		writeJSON(w, map[string]any{"id": id, "file": f})
 	})
 	mux.HandleFunc("/api/start", func(w http.ResponseWriter, r *http.Request) {
-		var body struct{ ID, Version, Name, Build string }
+		var body struct{ ID, Version, Name, Build, Link string }
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		mu.Lock()
 		f := files[body.ID]
@@ -240,6 +240,11 @@ func main() {
 			writeJSON(w, map[string]any{"error": "Số build chỉ gồm chữ số, vd 15, hoặc để trống."})
 			return
 		}
+		link := strings.TrimSpace(body.Link)
+		if link != "" && !regexp.MustCompile(`^https://testflight\.apple\.com/join/[A-Za-z0-9]+/?$`).MatchString(link) {
+			writeJSON(w, map[string]any{"error": "Link TestFlight phải có dạng https://testflight.apple.com/join/XXXXXXXX hoặc để trống."})
+			return
+		}
 		token := readToken()
 		if token == "" {
 			writeJSON(w, map[string]any{"error": "Chưa có GitHub token."})
@@ -252,7 +257,7 @@ func main() {
 		running++
 		mu.Unlock()
 		go func() {
-			runJob(token, f, v, name, bld, j)
+			runJob(token, f, v, name, bld, link, j)
 			mu.Lock()
 			running--
 			mu.Unlock()
@@ -364,7 +369,7 @@ func set(j *job, f func(j *job)) {
 	mu.Unlock()
 }
 
-func runJob(token string, f *ipaFile, ver, newName, build string, j *job) {
+func runJob(token string, f *ipaFile, ver, newName, build, link string, j *job) {
 	fail := func(msg string) {
 		set(j, func(j *job) { j.Done, j.OK, j.Msg = true, false, msg })
 	}
@@ -380,6 +385,9 @@ func runJob(token string, f *ipaFile, ver, newName, build string, j *job) {
 	}
 	if build != "" {
 		notes += "\nbuild: " + build
+	}
+	if link != "" {
+		notes += "\nlink: " + link
 	}
 	var rel struct {
 		ID        int64  `json:"id"`
@@ -457,7 +465,11 @@ func runJob(token string, f *ipaFile, ver, newName, build string, j *job) {
 		}
 		if run.Conclusion == "success" {
 			set(j, func(j *job) {
-				j.Stage, j.Pct, j.Done, j.OK, j.TF = 3, 100, true, true, app.TestFlight
+				tf := app.TestFlight
+				if link != "" {
+					tf = link
+				}
+				j.Stage, j.Pct, j.Done, j.OK, j.TF = 3, 100, true, true, tf
 				j.Msg = app.Name + " đã lên TestFlight. Apple xử lý thêm khoảng 5–30 phút thì người thử thấy bản mới."
 			})
 		} else {

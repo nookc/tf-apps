@@ -61,8 +61,18 @@ def main(app_dir, group):
 
 
 def add_to_group(app, group, what):
-    print("== Nhóm thử nghiệm ngoài:", group)
     ext = [g for g in asc.call("GET", f"/apps/{app}/betaGroups?limit=50").get("data", []) if not g["attributes"]["isInternalGroup"]]
+    # Dán link TestFlight (https://testflight.apple.com/join/XXXX) -> đưa build vào đúng nhóm có link đó
+    link = (os.environ.get("TF_LINK") or "").strip().rstrip("/")
+    if link:
+        code = link.split("/")[-1]
+        hit = [g for g in ext if (g["attributes"].get("publicLink") or "").rstrip("/").split("/")[-1] == code]
+        if hit:
+            group = hit[0]["attributes"]["name"]
+            print("  link", link, "là của nhóm:", group)
+        else:
+            print(f"::warning::Link {link} không thuộc nhóm nào của app này, dùng nhóm '{group}'.")
+    print("== Nhóm thử nghiệm ngoài:", group)
     # Ưu tiên nhóm đúng tên; không có thì dùng nhóm ngoài đang bật link công khai
     pub = [g for g in ext if g["attributes"].get("publicLinkEnabled")]
     if not any(g["attributes"]["name"] == group for g in ext) and pub:

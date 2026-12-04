@@ -3,7 +3,7 @@ name: Upload IPA
 # Thả file .ipa (build bằng Xcode 26) vào một GitHub Release (hoặc dùng exe IPA Uploader) là tự:
 # nhận app theo Bundle ID trong kit.json → kiểm tra đúng là app đó → ký lại → tăng số build →
 # giữ phiên bản đang có trên TestFlight → tải lên → đưa vào nhóm công khai.
-# Trong phần mô tả Release có thể ghi:  build: 15   |  name: Tên hiển thị mới
+# Trong phần mô tả Release có thể ghi:  build: 15   |  name: Tên hiển thị mới  |  link nhóm TestFlight (https://testflight.apple.com/join/…)
 # Trong tên Release ghi v1.2.3 để đổi số phiên bản (lần đầu của phiên bản mới phải chờ Apple duyệt).
 on:
   release:
@@ -77,6 +77,8 @@ jobs:
           B=$(printf '%s\n' "$REL_BODY" | grep -iE '^\s*build\s*:' | head -1 | grep -oE '[0-9]{1,9}' | head -1 || true)
           N=$(printf '%s\n' "$REL_BODY" | grep -iE '^\s*name\s*:' | head -1 | sed -E 's/^\s*[Nn][Aa][Mm][Ee]\s*:\s*//' | tr -d '\r' | cut -c1-30 || true)
           echo "DISP_NAME=$N" >> "$GITHUB_ENV"
+          L=$(printf '%s\n' "$REL_BODY" | grep -oE 'https://testflight\.apple\.com/join/[A-Za-z0-9]+' | head -1 || true)
+          echo "TF_LINK=$L" >> "$GITHUB_ENV"
           bash ci/next_numbers.sh "$V" "$B" "1.0"
 
       - name: Chứng chỉ + profile tạm
