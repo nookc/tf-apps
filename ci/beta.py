@@ -90,16 +90,20 @@ def add_to_group(app, group, what):
         "publicLinkEnabled": True, "publicLinkLimitEnabled": False, "feedbackEnabled": True}}})
     print("  bật link công khai:", "OK" if st < 300 else f"LỖI {st} {json.dumps(r)[:300]}")
 
-    print("== Chờ Apple xử lý build mới nhất (thường 5–20 phút)")
-    for _ in range(50):
-        q = urllib.parse.urlencode({"filter[app]": app, "sort": "-uploadedDate", "limit": "1"})
-        b = asc.call("GET", f"/builds?{q}").get("data", [])
-        if b and b[0]["attributes"]["processingState"] == "VALID":
-            print("  build", b[0]["attributes"]["version"], "đã xử lý xong")
+    want = (os.environ.get("BUILD_NO") or "").strip()
+    print("== Chờ Apple xử lý build", want or "mới nhất", "(thường 5–20 phút)")
+    for _ in range(60):
+        q = urllib.parse.urlencode({"filter[app]": app, "sort": "-uploadedDate", "limit": "5"})
+        bs = asc.call("GET", f"/builds?{q}").get("data", [])
+        b = next((x for x in bs if x["attributes"]["version"] == want), None) if want else (bs[0] if bs else None)
+        if b and b["attributes"]["processingState"] == "VALID":
+            print("  build", b["attributes"]["version"], "đã xử lý xong")
             break
-        if b and b[0]["attributes"]["processingState"] in ("FAILED", "INVALID"):
-            sys.exit("Apple báo build lỗi khi xử lý: " + b[0]["attributes"]["processingState"])
+        if b and b["attributes"]["processingState"] in ("FAILED", "INVALID"):
+            sys.exit("Apple báo build lỗi khi xử lý: " + b["attributes"]["processingState"])
         time.sleep(60)
+    else:
+        sys.exit(f"Quá 60 phút build {want} chưa xử lý xong; chạy lại sau.")
     try:
         asc.submit_beta(group, what)
     finally:
