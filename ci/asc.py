@@ -7,6 +7,7 @@ App Store từ API key, dùng xong lần sau thì thu hồi. Chỉ thu hồi đ�
 
 Lệnh:
   asc.py prune STATE.json             thu hồi chứng chỉ + xóa profile của lần chạy trước (nếu có)
+  asc.py prune-ci                     dọn chứng chỉ tạm CI còn sót (profile tên "<X> CI <số>"/"TF Kit <app> <số>")
   asc.py setup DIR                    tạo key, CSR, chứng chỉ, profile vào DIR; in ra biến cho GITHUB_OUTPUT
   asc.py ensure-bundle NAME           đăng ký BUNDLE_ID nếu chưa có
   asc.py find-app                     in id app ứng với BUNDLE_ID (rỗng nếu chưa tạo)
@@ -353,7 +354,9 @@ def beta_status(group_name):
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    if cmd == "prune":
+    if cmd == "prune-ci":
+        prune_ci()
+    elif cmd == "prune":
         prune(sys.argv[2])
     elif cmd == "setup":
         setup(sys.argv[2])
