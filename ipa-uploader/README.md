@@ -8,7 +8,15 @@ exe đưa lên GitHub Release → workflow **Upload IPA** ký lại, tăng số 
 - Exe chặn trước: Bundle ID không có trong kit.json, IPA là app khác (tên file thực thi không khớp `executable`),
   IPA build bằng SDK cũ hơn iOS 26. Cảnh báo: iOS tối thiểu < 13 (tự nâng lên 13).
 
-Token GitHub (fine-grained): chỉ chọn repo của kit; quyền **Contents: Read and write**, **Actions: Read and write**.
+Token GitHub (fine-grained): chỉ chọn repo của kit; quyền **Contents**, **Actions**, **Secrets**: Read and write
+(Secrets chỉ cần khi thêm tài khoản Apple).
+
+- **Nhóm TestFlight**: bấm ô để xem mọi nhóm + link của app, gõ tên để tìm, dán link, hoặc **+ Tạo link mới**
+  (workflow `tf-group.yml`).
+- **Tài khoản Apple** (dưới cùng): thêm tài khoản bằng file `.p8` + Issuer ID. Exe kiểm tra key với Apple, lưu key mã hoá
+  vào secret `ASC_KEY_P8_2` … `_9`, ghi vào `kit.json`. Thả IPA là workflow tự dùng tài khoản có app đó.
+- `internal/xcrypto`: bản sao rút gọn của golang.org/x/crypto (nacl box, giấy phép BSD trong LICENSE) để mã hoá secret
+  theo cách GitHub yêu cầu, không cần tải thư viện ngoài.
 Lưu ở `%APPDATA%\ipa-uploader\` trên máy dùng exe.
 
 ## Build lại exe
