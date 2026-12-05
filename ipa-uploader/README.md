@@ -19,11 +19,25 @@ Token GitHub (fine-grained): chỉ chọn repo của kit; quyền **Contents**, 
   theo cách GitHub yêu cầu, không cần tải thư viện ngoài.
 Lưu ở `%APPDATA%\ipa-uploader\` trên máy dùng exe.
 
+## Các file
+| File | Làm gì |
+|---|---|
+| `main.go` | Khởi động, token/repo lưu ở %APPDATA%, đọc kit.json, gọi GitHub API (`gh`), mở link |
+| `gui.go` | Máy chủ cục bộ + cửa sổ Edge `--app`; các API: state/token/inspect/start/job/status/newgroup; tự tắt khi đóng cửa sổ |
+| `ui.html` | Toàn bộ giao diện (nhúng vào exe): kéo thả IPA, bảng TestFlight, chọn/tìm/tạo nhóm, tài khoản Apple |
+| `plist.go` | Đọc Info.plist (binary + XML) trong IPA: Bundle ID, phiên bản, build, SDK, iOS tối thiểu |
+| `accounts.go` | Tài khoản Apple: kiểm tra key với Apple (JWT ES256), lưu secret ASC_KEY_P8_2…9 (mã hoá sealed box), sửa kit.json |
+| `keywizard.go` | Trợ giúp thêm tài khoản: tìm AuthKey_*.p8 vừa tải trong Downloads, đọc Issuer ID từ clipboard |
+| `console_*.go`, `hide_*.go` | Ẩn cửa sổ console / lệnh PowerShell trên Windows |
+| `internal/xcrypto/` | Bản sao rút gọn golang.org/x/crypto (nacl box, BSD license) để mã hoá secret GitHub, không cần tải thư viện |
+
 ## Build lại exe
-Cần Go 1.22+. Trong thư mục này:
+Cần Go 1.24+ (https://go.dev/dl). Không cần tải thêm thư viện nào. Trong thư mục này:
 
     Windows PowerShell:  $env:GOOS="windows"; $env:GOARCH="amd64"; $env:CGO_ENABLED="0"
                          go build -trimpath -ldflags "-s -w -H windowsgui" -o IPA-Uploader.exe .
     Mac/Linux:           GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o IPA-Uploader.exe .
 
-Bỏ `-H windowsgui` để thấy cửa sổ console báo lỗi khi sửa code.
+Điền sẵn repo lần đầu: thêm `-X main.defaultRepo=nookc/tf-apps` vào trong `-ldflags "…"`.
+
+Bỏ `-H windowsgui` để thấy cửa sổ console báo lỗi khi sửa code. Sửa giao diện chỉ cần sửa `ui.html` rồi build lại.
