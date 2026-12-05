@@ -1,9 +1,11 @@
 name: Upload IPA
 
 # Thả file .ipa (build bằng Xcode 26) vào một GitHub Release (hoặc dùng exe IPA Uploader) là tự:
-# nhận app theo Bundle ID trong kit.json → kiểm tra đúng là app đó → ký lại → tăng số build →
-# giữ phiên bản đang có trên TestFlight → tải lên → đưa vào nhóm công khai.
+# nhận app theo Bundle ID → ký lại → tăng số build → giữ phiên bản đang có trên TestFlight →
+# tải lên → đưa vào nhóm công khai.
 # Trong phần mô tả Release có thể ghi:  build: 15   |  name: Tên hiển thị mới  |  link nhóm TestFlight (https://testflight.apple.com/join/…)
+#   bundle: com.vi.du  → đẩy IPA này lên app khác (app đó phải có trong kit.json); Bundle ID trong IPA
+#   sẽ được đặt lại cho khớp, kể cả các bundle con (extension, Watch app).
 # Trong tên Release ghi v1.2.3 để đổi số phiên bản (lần đầu của phiên bản mới phải chờ Apple duyệt).
 on:
   release:
@@ -35,6 +37,7 @@ jobs:
         env:
           TAG_IN: ${{ inputs.tag }}
           TAG_REL: ${{ github.event.release.tag_name }}
+          REL_BODY: ${{ github.event.release.body }}
         run: |
           set -e
           TAG="${TAG_IN:-$TAG_REL}"
@@ -47,7 +50,15 @@ jobs:
           T=$(mktemp -d); unzip -q -o "$IPA" 'Payload/*.app/Info.plist' -d "$T"
           P=$(ls -d "$T"/Payload/*.app | head -1)/Info.plist
           PB=/usr/libexec/PlistBuddy
-          echo "IPA_BUNDLE=$($PB -c 'Print :CFBundleIdentifier' "$P")" >> "$GITHUB_ENV"
+          BID=$($PB -c 'Print :CFBundleIdentifier' "$P")
+          echo "Bundle ID trong IPA: $BID"
+          # Mô tả Release có thể ghi "bundle: com.vi.du" (exe IPA Uploader tự ghi) để đẩy lên app khác.
+          NEW=$(printf '%s\n' "$REL_BODY" | sed -n 's/^[[:space:]]*[Bb][Uu][Nn][Dd][Ll][Ee][[:space:]]*:[[:space:]]*\([A-Za-z0-9][A-Za-z0-9.-]*\)[[:space:]]*$/\1/p' | head -1)
+          if [ -n "$NEW" ] && [ "$NEW" != "$BID" ]; then
+            echo "Đổi Bundle ID: $BID -> $NEW"
+            BID="$NEW"
+          fi
+          echo "IPA_BUNDLE=$BID" >> "$GITHUB_ENV"
           echo "IPA_EXE=$($PB -c 'Print :CFBundleExecutable' "$P" 2>/dev/null || echo '?')" >> "$GITHUB_ENV"
           echo "IPA_SDK=$($PB -c 'Print :DTPlatformVersion' "$P" 2>/dev/null || echo '0')" >> "$GITHUB_ENV"
 
@@ -64,11 +75,10 @@ jobs:
           P8_9: ${{ secrets.ASC_KEY_P8_9 }}
         run: bash ci/prep.sh bundle "$IPA_BUNDLE"
 
-      - name: Kiểm tra IPA đúng app + đúng SDK
+      - name: Kiểm tra SDK
         run: |
           if [ -n "$APP_EXECUTABLE" ] && [ "$IPA_EXE" != "$APP_EXECUTABLE" ]; then
-            echo "::error::IPA là app '$IPA_EXE', không phải $APP_NAME (cần '$APP_EXECUTABLE'). Mỗi app trên TestFlight chỉ nhận bản build của chính nó."
-            exit 1
+            echo "::warning::IPA là app '$IPA_EXE', không phải bản build gốc của $APP_NAME (thường là '$APP_EXECUTABLE'). Vẫn tải lên theo Bundle ID đã chọn."
           fi
           if [ "${IPA_SDK%%.*}" -lt 26 ] 2>/dev/null; then
             echo "::error::IPA build bằng SDK iOS $IPA_SDK. Apple chỉ nhận app build bằng Xcode 26 (SDK iOS 26) trở lên."
