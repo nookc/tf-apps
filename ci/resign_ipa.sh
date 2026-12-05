@@ -1,8 +1,9 @@
 #!/bin/bash
 # Ký lại một IPA đã build sẵn (chưa ký hoặc ký bằng chứng chỉ khác) bằng chứng chỉ phân phối tạm,
-# chỉnh số build / số phiên bản / tên hiển thị, nâng iOS tối thiểu lên 13, để tải lên TestFlight.
+# đặt Bundle ID cho khớp app đích, chỉnh số build / số phiên bản / tên hiển thị,
+# nâng iOS tối thiểu lên 13, để tải lên TestFlight.
 #
-# Dùng: resign_ipa.sh <ipa-vào> <ipa-ra> <bundle-id-phải-khớp> <số-build> <profile> <tên-chứng-chỉ> [số-phiên-bản] [tên-hiển-thị]
+# Dùng: resign_ipa.sh <ipa-vào> <ipa-ra> <bundle-id-đích> <số-build> <profile> <tên-chứng-chỉ> [số-phiên-bản] [tên-hiển-thị]
 set -euo pipefail
 
 IPA_IN="$1"; IPA_OUT="$2"; WANT_BID="$3"; BUILD_NO="$4"; PROFILE="$5"; IDENTITY="$6"; SET_VER="${7:-}"; SET_NAME="${8:-}"
@@ -17,10 +18,22 @@ test -n "$APP" || { echo "::error::IPA không có Payload/*.app"; exit 2; }
 
 BID=$("$PB" -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
 echo "Bundle ID trong IPA: $BID"
-# KHÔNG đổi Bundle ID: mỗi app trên TestFlight chỉ nhận đúng bản build của chính nó.
 if [ "$BID" != "$WANT_BID" ]; then
-  echo "::error::Bundle ID trong IPA ($BID) khác app đích ($WANT_BID). Build lại đúng app."
-  exit 2
+  # Đặt Bundle ID app chính cho khớp app đích, và đổi theo prefix cho các bundle con
+  # (extension, Watch app) — bundle con phải nằm trong app mới, nếu không Apple từ chối.
+  "$PB" -c "Set :CFBundleIdentifier $WANT_BID" "$APP/Info.plist"
+  while IFS= read -r -d '' PL; do
+    [ "$PL" = "$APP/Info.plist" ] && continue
+    for K in CFBundleIdentifier WKAppBundleIdentifier WKCompanionAppBundleIdentifier; do
+      CUR=$("$PB" -c "Print :$K" "$PL" 2>/dev/null || echo "")
+      case "$CUR" in
+        "$BID") "$PB" -c "Set :$K $WANT_BID" "$PL";;
+        "$BID".*) "$PB" -c "Set :$K ${WANT_BID}${CUR#$BID}" "$PL";;
+      esac
+    done
+  done < <(find "$APP" -name Info.plist -print0)
+  echo "Bundle ID: $BID -> $WANT_BID"
+  BID="$WANT_BID"
 fi
 
 # Chỉ chỉnh SỐ BUILD cho cao hơn lần trước (để Apple không từ chối vì trùng/nhỏ hơn).
