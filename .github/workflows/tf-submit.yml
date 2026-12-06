@@ -38,6 +38,12 @@ jobs:
           P8_8: ${{ secrets.ASC_KEY_P8_8 }}
           P8_9: ${{ secrets.ASC_KEY_P8_9 }}
         run: bash ci/prep.sh none
+      - name: Điền thông tin app còn thiếu
+        env:
+          IN_BUNDLE: ${{ inputs.bundle }}
+        run: |
+          [[ "$IN_BUNDLE" =~ ^[A-Za-z0-9.-]+$ ]] || exit 1
+          "$PY" ci/app_info.py "$IN_BUNDLE"
       - name: Gửi duyệt
         env:
           IN_BUNDLE: ${{ inputs.bundle }}

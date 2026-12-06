@@ -1,0 +1,14 @@
+{
+  "locale": "vi",
+  "privacyUrl": "https://nookc.github.io/camnang-army-privacy/boivui",
+  "supportUrl": "https://www.facebook.com/nookc01/",
+  "copyright": "2026 Duc Dang",
+  "contentRights": "DOES_NOT_USE_THIRD_PARTY_CONTENT",
+  "subtitle": "Lời nhắn vui mỗi ngày",
+  "category": "ENTERTAINMENT",
+  "secondaryCategory": "LIFESTYLE",
+  "keywords": "bói vui,quẻ,lời nhắn,mỗi ngày,động viên,giải trí,bốc thăm,may mắn",
+  "promotionalText": "Mỗi ngày một lời nhắn vui để bắt đầu ngày mới, chỉ để giải trí.",
+  "description": "Bói Vui mang tới một lời nhắn nhẹ nhàng mỗi ngày. Chỉ dành cho giải trí: mọi câu được chọn ngẫu nhiên từ danh sách lời động viên và lời khuyên vui, không phải tiên tri.\n\nHÔM NAY\n• Một quẻ cho cả ngày, mở lại vẫn là quẻ đó\n• Bấm Rút lại để xem thêm một câu khác\n\nBỐC QUẺ\n• Chạm vào ống thẻ để rút một thẻ ngẫu nhiên\n\nLỊCH SỬ\n• Xem lại các thẻ đã rút, vuốt để xoá\n\nRIÊNG TƯ\n• Không cần tài khoản, không kết nối mạng, không quảng cáo\n• Dữ liệu chỉ lưu trên máy của bạn",
+  "reviewNotes": "Purpose: Bói Vui (Fun Fortunes) is a lightweight entertainment app. It shows a short Vietnamese message randomly selected from a fixed list of about 60 generic positive or neutral life-advice sayings (no real divination, no horoscopes, no personal predictions).\nAudience: anyone who likes a small daily pick-me-up message. Clearly labelled as entertainment; the main screen carries a line: 'Chỉ dành cho giải trí — nội dung được chọn ngẫu nhiên.'\nHow to use: no login, no account, no sample data needed. Tab 'Hôm nay' shows one fortune picked by a date seed (same message all day; button 'Rút lại' shows a one-off random message without changing today's). Tab 'Bốc quẻ' lets the user tap a stick jar to draw a random card. Tab 'Lịch sử' lists previously drawn cards; tap to re-read, swipe to delete.\nExternal services: none. No network access, no third-party SDKs, no analytics, no ads, no payments, no AI, no notifications, no camera / microphone / location. All messages are hard-coded in the app bundle; the picks use Swift's Random with a date-based seed (today) or SystemRandomNumberGenerator (draw). History is stored only on the device (UserDefaults).\nRegions: works the same in all regions (Vietnamese interface).\nThird-party content: none. All messages, titles, icons and colours are original. No religious texts, no real divination systems (I Ching, Tarot, astrology) are claimed or reproduced; the 'stick jar' is a visual metaphor only.\nContent rating: the app contains no gambling, no real-money mechanics, no personal fortune-telling claims, no profanity, no mature content."
+}
