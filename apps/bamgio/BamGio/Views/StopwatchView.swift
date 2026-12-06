@@ -85,7 +85,7 @@ struct StopwatchView: View {
     }
 }
 
-private struct CircleLabel: View {
+struct CircleLabel: View {
     let text: String
     let tint: Color
 
