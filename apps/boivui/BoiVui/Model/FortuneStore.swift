@@ -92,7 +92,10 @@ final class FortuneStore: ObservableObject {
     /// Quẻ hôm nay — chọn theo ngày / tháng / năm nên mở cả ngày vẫn ra một quẻ.
     func today(for date: Date = Date()) -> Fortune {
         let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
-        let seed = UInt64((c.year ?? 0) * 10000 + (c.month ?? 0) * 100 + (c.day ?? 0))
+        let y = c.year ?? 0
+        let m = c.month ?? 0
+        let d = c.day ?? 0
+        let seed = UInt64(y * 10000 + m * 100 + d)
         var g = SeededRNG(seed: seed)
         let idx = Int.random(in: 0..<Self.all.count, using: &g)
         return Self.all[idx]

@@ -14,7 +14,7 @@ struct TodayView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                         .padding(.top, 8)
 
-                    FortuneCard(fortune: store.today(for: now), tag: "Quẻ hôm nay", tagColor: .accentColor)
+                    FortuneCard(fortune: store.today(for: now), tag: "Quẻ hôm nay", tagColor: Color.accentColor)
 
                     if let e = extra {
                         FortuneCard(fortune: e, tag: "Rút thêm", tagColor: .orange)
@@ -30,7 +30,7 @@ struct TodayView: View {
                               systemImage: "arrow.triangle.2.circlepath")
                             .font(.subheadline.bold())
                             .padding(.vertical, 10).padding(.horizontal, 18)
-                            .background(.accentColor.opacity(0.15), in: Capsule())
+                            .background(Color.accentColor.opacity(0.15), in: Capsule())
                     }
 
                     Text("Chỉ dành cho giải trí — nội dung được chọn ngẫu nhiên từ danh sách có sẵn.")

@@ -272,18 +272,34 @@ def submit_beta(group_name, whats_new):
     if st == 200 and r.get("data"):
         print("Đã gửi duyệt trước đó, trạng thái:", r["data"]["attributes"].get("betaReviewState"))
         return
-    st, r = call_raw("POST", "/betaAppReviewSubmissions", {"data": {
-        "type": "betaAppReviewSubmissions",
-        "relationships": {"build": {"data": {"type": "builds", "id": bid}}}}})
-    if st < 300:
-        print("Đã gửi Beta App Review, trạng thái:", r["data"]["attributes"].get("betaReviewState"))
-        return
-    errs = r.get("errors", [r])
-    for e in errs:
-        print("Apple trả lỗi:", st, e.get("code"), "|", e.get("title"), "|", e.get("detail"),
-              "| mã lỗi:", e.get("id"), "| nguồn:", json.dumps(e.get("source")), "| meta:", json.dumps(e.get("meta")))
-    print("Lúc (UTC):", time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()), "| build id:", bid)
-    sys.exit(3)
+    # Gửi duyệt. Apple hay trả 422 ENTITY_UNPROCESSABLE "try again later" ngay sau khi build vừa VALID
+    # (backend chưa sẵn sàng) → thử lại vài lần, và kiểm tra lại phòng khi lần trước thực ra đã vào.
+    waits = [30, 45, 60, 90, 120]
+    for attempt in range(len(waits) + 1):
+        st, r = call_raw("POST", "/betaAppReviewSubmissions", {"data": {
+            "type": "betaAppReviewSubmissions",
+            "relationships": {"build": {"data": {"type": "builds", "id": bid}}}}})
+        if st < 300:
+            print("Đã gửi Beta App Review, trạng thái:", r["data"]["attributes"].get("betaReviewState"))
+            return
+        errs = r.get("errors", [r])
+        codes = [e.get("code") for e in errs]
+        # Đã có lần nộp rồi (gửi trùng) → coi như xong.
+        s2, r2 = call_raw("GET", f"/builds/{bid}/betaAppReviewSubmission")
+        if s2 == 200 and r2.get("data"):
+            print("Đã gửi duyệt, trạng thái:", r2["data"]["attributes"].get("betaReviewState"))
+            return
+        retryable = st >= 500 or st == 429 or any(c == "ENTITY_UNPROCESSABLE" for c in codes)
+        if retryable and attempt < len(waits):
+            w = waits[attempt]
+            print(f"Apple trả {st} {codes}; thử lại sau {w}s (lần {attempt + 1}/{len(waits)})…", flush=True)
+            time.sleep(w)
+            continue
+        for e in errs:
+            print("Apple trả lỗi:", st, e.get("code"), "|", e.get("title"), "|", e.get("detail"),
+                  "| mã lỗi:", e.get("id"), "| nguồn:", json.dumps(e.get("source")), "| meta:", json.dumps(e.get("meta")))
+        print("Lúc (UTC):", time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()), "| build id:", bid)
+        sys.exit(3)
 
 
 def has(v):
