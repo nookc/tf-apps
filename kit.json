@@ -1,5 +1,5 @@
 {
-  "_ghi_chu": "Repo PUBLIC: không ghi số điện thoại/email ở đây. Liên hệ duyệt TestFlight chép từ app contact_from_app. App trong tài khoản Apple tự được nhận (auto_apps), trừ exclude_app_ids.",
+  "_ghi_chu": "Repo PUBLIC: không ghi số điện thoại/email ở đây. Liên hệ duyệt TestFlight chép từ app contact_from_app. App trong tài khoản Apple tự được nhận (auto_apps), trừ exclude_app_ids. Mỗi app có thể thêm trường 'account' = asc_key_id của tài khoản chứa app (dùng khi app chưa tồn tại ở đâu để workflow đăng ký Bundle ID đúng team).",
   "accounts": [
     {
       "asc_issuer_id": "6f908aca-2432-43a0-900b-9cc9d06ea18a",
@@ -33,6 +33,24 @@
       "name": "Đếm Ngày - Đếm Ngược Sự Kiện",
       "scheme": "DemNgay",
       "slug": "demngay"
+    },
+    {
+      "account": "JCKH3BCS9Z",
+      "bundle_id": "com.nookc.bamgio",
+      "executable": "BamGio",
+      "group": "Công khai",
+      "name": "Bấm Giờ - Hẹn Giờ",
+      "scheme": "BamGio",
+      "slug": "bamgio"
+    },
+    {
+      "account": "JCKH3BCS9Z",
+      "bundle_id": "com.nookc.boivui",
+      "executable": "BoiVui",
+      "group": "Công khai",
+      "name": "Bói Vui - Quẻ Mỗi Ngày",
+      "scheme": "BoiVui",
+      "slug": "boivui"
     }
   ],
   "asc_issuer_id": "b7a057a7-cf05-495b-b999-69dd6c063163",

@@ -1,0 +1,9 @@
+{
+  "locale": "vi",
+  "privacy_url": "https://nookc.github.io/camnang-army-privacy/bamgio",
+  "feedback_email": "",
+  "description": "Bấm Giờ là bộ hai công cụ gọn trên một màn hình: bấm giờ (stopwatch) với vòng lap đánh dấu nhanh/chậm, và hẹn giờ đếm ngược có sẵn các mốc 1, 3, 5, 10 và 25 phút (Pomodoro). Không cần tài khoản, không kết nối mạng, không thông báo đẩy. Dữ liệu chỉ lưu trên máy.",
+  "what_to_test": "Thử bấm giờ: bắt đầu, bấm Lap vài lần, tạm dừng, tiếp tục, đặt lại. Thử hẹn giờ: chọn mốc có sẵn hoặc nhập giờ/phút/giây, bắt đầu, khoá máy rồi mở lại xem thời gian còn có đúng không. Báo giúp nếu số giây chạy sai hoặc lap tính không đúng.",
+  "review_notes": "Purpose: Bấm Giờ (Tap Timer) is a simple combined stopwatch and countdown timer for iPhone.\nAudience: anyone who needs a quick stopwatch (workouts, cooking, study sessions) or a countdown with common presets.\nHow to use: no login, no account, no sample files needed. Tab 'Bấm giờ' (Stopwatch): tap Start, tap Lap to record lap times (fastest and slowest are highlighted), Pause and Reset. Tab 'Hẹn giờ' (Countdown): choose a preset (1, 3, 5, 10 or 25 minutes) or set hours/minutes/seconds manually, then Start. When the timer reaches zero the screen flashes.\nExternal services: none. No network access, no third-party SDKs, no analytics, no ads, no payments, no notifications, no AI services. State is stored only on the device (UserDefaults).\nRegions: works the same in all regions (Vietnamese interface).\nThird-party content: none. All text, icons and sample data are original; no copyrighted material.",
+  "demo_account": null
+}

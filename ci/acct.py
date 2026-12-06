@@ -83,7 +83,9 @@ def find_app(bundle):
 
 
 def pick(bundle, acs=None):
-    """Tài khoản có app với Bundle ID này; không thấy thì tài khoản chính (hoặc tài khoản đầu tiên có key)."""
+    """Tài khoản có app với Bundle ID này; không thấy thì theo trường 'account' của app trong kit.json
+    (asc_key_id của tài khoản chứa app — hữu ích khi app chưa tồn tại ở đâu để workflow đăng ký
+    Bundle ID đúng team); vẫn không có thì tài khoản chính (hoặc tài khoản đầu tiên có key)."""
     acs = acs if acs is not None else [a for a in accounts() if os.path.exists(a["path"])]
     if not acs:
         sys.exit("Không có tài khoản Apple nào có key (secret ASC_KEY_P8 / ASC_KEY_P8_2 … _9).")
@@ -91,6 +93,12 @@ def pick(bundle, acs=None):
         use(a)
         if find_app(bundle):
             return a
+    hint = next((x.get("account", "") for x in kit().get("apps", []) if x.get("bundle_id") == bundle), "")
+    if hint:
+        for a in acs:
+            if a["key_id"] == hint or a["name"] == hint:
+                use(a)
+                return a
     a = next((x for x in acs if x["main"]), acs[0])
     use(a)
     return a
