@@ -1,0 +1,49 @@
+name: Gửi duyệt lại TestFlight
+
+# Gửi duyệt TestFlight lại cho build mới nhất (không build lại), khi lần trước Apple báo lỗi tạm.
+on:
+  workflow_dispatch:
+    inputs:
+      bundle:
+        description: "Bundle ID của app (vd com.nookc.chiatien)"
+        required: true
+      name:
+        description: "Tên nhóm (để trống = nhóm mặc định)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tf-submit
+  cancel-in-progress: false
+
+jobs:
+  group:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chuẩn bị
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          P8_2: ${{ secrets.ASC_KEY_P8_2 }}
+          P8_3: ${{ secrets.ASC_KEY_P8_3 }}
+          P8_4: ${{ secrets.ASC_KEY_P8_4 }}
+          P8_5: ${{ secrets.ASC_KEY_P8_5 }}
+          P8_6: ${{ secrets.ASC_KEY_P8_6 }}
+          P8_7: ${{ secrets.ASC_KEY_P8_7 }}
+          P8_8: ${{ secrets.ASC_KEY_P8_8 }}
+          P8_9: ${{ secrets.ASC_KEY_P8_9 }}
+        run: bash ci/prep.sh none
+      - name: Gửi duyệt
+        env:
+          IN_BUNDLE: ${{ inputs.bundle }}
+          IN_NAME: ${{ inputs.name }}
+        run: |
+          [[ "$IN_BUNDLE" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "::error::Bundle ID không hợp lệ"; exit 1; }
+          "$PY" ci/tf_submit.py "$IN_BUNDLE" "$IN_NAME"
+      - name: Ghi trạng thái
+        run: bash ci/push_status.sh
