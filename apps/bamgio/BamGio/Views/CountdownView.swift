@@ -20,12 +20,15 @@ struct CountdownView: View {
                 Spacer(minLength: 8)
 
                 if store.cdRunning || store.cdRemaining != store.cdTotal {
-                    Text(Fmt.countdown(store.cdRemaining))
-                        .font(.system(size: 76, weight: .thin, design: .rounded))
-                        .monospacedDigit()
-                        .lineLimit(1).minimumScaleFactor(0.5)
-                        .foregroundStyle(flash ? Color.red : .primary)
-                        .padding(.horizontal, 24)
+                    // TimelineView vẽ lại số liên tục khi đang đếm (trước đây số đứng yên tới khi bấm nút)
+                    TimelineView(.periodic(from: .now, by: store.cdRunning ? 0.1 : 3600)) { _ in
+                        Text(Fmt.countdown(store.cdRemaining))
+                            .font(.system(size: 76, weight: .thin, design: .rounded))
+                            .monospacedDigit()
+                            .lineLimit(1).minimumScaleFactor(0.5)
+                            .foregroundStyle(flash ? Color.red : .primary)
+                            .padding(.horizontal, 24)
+                    }
                 } else {
                     pickers
                 }

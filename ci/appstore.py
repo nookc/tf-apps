@@ -71,7 +71,7 @@ def main(bundle, shots_dir, video, do_submit):
             terr += [t["id"] for t in r["data"] if t["id"] != "CHN"]
             nxt = r.get("links", {}).get("next")
             nxt = nxt.replace("https://api.appstoreconnect.apple.com/v1", "") if nxt else None
-        r = soft("POST", "/v2/appAvailabilities", {
+        r = soft("POST", "https://api.appstoreconnect.apple.com/v2/appAvailabilities", {
             "data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": True},
                      "relationships": {"app": {"data": {"type": "apps", "id": app}},
                                        "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": f"${{{t}}}"} for t in terr]}}},

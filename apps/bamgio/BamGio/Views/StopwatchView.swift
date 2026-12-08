@@ -9,11 +9,14 @@ struct StopwatchView: View {
         NavigationStack {
             VStack(spacing: 20) {
                 Spacer(minLength: 8)
-                Text(Fmt.stopwatch(store.swElapsed))
-                    .font(.system(size: 76, weight: .thin, design: .rounded))
-                    .monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.5)
-                    .padding(.horizontal, 24)
+                // TimelineView vẽ lại số liên tục khi đang chạy (trước đây số chỉ đổi khi bấm nút)
+                TimelineView(.periodic(from: .now, by: store.swRunning ? 0.03 : 3600)) { _ in
+                    Text(Fmt.stopwatch(store.swElapsed))
+                        .font(.system(size: 76, weight: .thin, design: .rounded))
+                        .monospacedDigit()
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                        .padding(.horizontal, 24)
+                }
 
                 HStack(spacing: 20) {
                     Button {
