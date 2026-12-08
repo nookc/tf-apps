@@ -68,16 +68,16 @@ def main(bundle, shots_dir, video, do_submit):
             r = soft("GET", nxt)
             if not r:
                 break
-            terr += [t["id"] for t in r["data"] if t["id"] != "CHN"]
+            terr += [t["id"] for t in r["data"]]
             nxt = r.get("links", {}).get("next")
             nxt = nxt.replace("https://api.appstoreconnect.apple.com/v1", "") if nxt else None
         r = soft("POST", "https://api.appstoreconnect.apple.com/v2/appAvailabilities", {
             "data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": True},
                      "relationships": {"app": {"data": {"type": "apps", "id": app}},
                                        "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": f"${{{t}}}"} for t in terr]}}},
-            "included": [{"type": "territoryAvailabilities", "id": f"${{{t}}}", "attributes": {"available": True},
+            "included": [{"type": "territoryAvailabilities", "id": f"${{{t}}}", "attributes": {"available": t != "CHN"},
                           "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in terr]})
-        print(f"  {len(terr)} khu vực:", "OK" if r is not None else "lỗi")
+        print(f"  {len(terr) - 1} khu vực:", "OK" if r is not None else "lỗi")
     else:
         print("  đã có sẵn")
 
