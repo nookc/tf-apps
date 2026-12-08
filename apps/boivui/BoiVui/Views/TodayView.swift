@@ -42,6 +42,9 @@ struct TodayView: View {
             }
             .navigationTitle("Hôm nay")
             .navigationBarTitleDisplayMode(.large)
+            .onReceive(NotificationCenter.default.publisher(for: Demo.drawExtra)) { _ in
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { extra = store.drawRandom() }
+            }
             .onReceive(tick) { _ in
                 // Nếu qua ngày mới trong lúc app mở sẵn, Hôm nay tự đổi quẻ.
                 if !Calendar.current.isDate(now, inSameDayAs: Date()) {

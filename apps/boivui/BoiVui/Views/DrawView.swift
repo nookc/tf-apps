@@ -43,6 +43,7 @@ struct DrawView: View {
             .navigationTitle("Bốc quẻ")
             .navigationBarTitleDisplayMode(.inline)
         }
+        .onReceive(NotificationCenter.default.publisher(for: Demo.draw)) { _ in draw() }
     }
 
     private func draw() {

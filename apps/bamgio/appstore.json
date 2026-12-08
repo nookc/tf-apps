@@ -10,5 +10,11 @@
   "keywords": "bấm giờ,hẹn giờ,đếm ngược,stopwatch,timer,pomodoro,lap,đồng hồ",
   "promotionalText": "Bấm giờ có vòng lap và hẹn giờ đếm ngược, gọn trên một màn hình.",
   "description": "Bấm Giờ gồm hai công cụ gọn trên một màn hình.\n\nBẤM GIỜ\n• Bắt đầu, dừng, đặt lại chỉ một chạm\n• Đánh dấu vòng (lap), tự tô vòng nhanh nhất và chậm nhất\n\nHẸN GIỜ\n• Mốc có sẵn 1, 3, 5, 10 và 25 phút (Pomodoro) hoặc tự chọn\n• Vòng tròn đếm ngược dễ nhìn\n\nRIÊNG TƯ\n• Không cần tài khoản, không kết nối mạng, không quảng cáo\n• Dữ liệu chỉ lưu trên máy của bạn",
-  "reviewNotes": "Purpose: Bấm Giờ (Tap Timer) is a simple combined stopwatch and countdown timer for iPhone.\nAudience: anyone who needs a quick stopwatch (workouts, cooking, study sessions) or a countdown with common presets.\nHow to use: no login, no account, no sample files needed. Tab 'Bấm giờ' (Stopwatch): tap Start, tap Lap to record lap times (fastest and slowest are highlighted), Pause and Reset. Tab 'Hẹn giờ' (Countdown): choose a preset (1, 3, 5, 10 or 25 minutes) or set hours/minutes/seconds manually, then Start. When the timer reaches zero the screen flashes.\nExternal services: none. No network access, no third-party SDKs, no analytics, no ads, no payments, no notifications, no AI services. State is stored only on the device (UserDefaults).\nRegions: works the same in all regions (Vietnamese interface).\nThird-party content: none. All text, icons and sample data are original; no copyrighted material."
+  "reviewNotes": "Purpose: Bấm Giờ (Tap Timer) is a simple combined stopwatch and countdown timer for iPhone.\nAudience: anyone who needs a quick stopwatch (workouts, cooking, study sessions) or a countdown with common presets.\nHow to use: no login, no account, no sample files needed. Tab 'Bấm giờ' (Stopwatch): tap Start, tap Lap to record lap times (fastest and slowest are highlighted), Pause and Reset. Tab 'Hẹn giờ' (Countdown): choose a preset (1, 3, 5, 10 or 25 minutes) or set hours/minutes/seconds manually, then Start. When the timer reaches zero the screen flashes.\nExternal services: none. No network access, no third-party SDKs, no analytics, no ads, no payments, no notifications, no AI services. State is stored only on the device (UserDefaults).\nRegions: works the same in all regions (Vietnamese interface).\nThird-party content: none. All text, icons and sample data are original; no copyrighted material.",
+  "shots": [
+    "stopwatch",
+    "countdown",
+    "picker"
+  ],
+  "demoSeconds": 30
 }

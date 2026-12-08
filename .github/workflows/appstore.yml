@@ -1,0 +1,127 @@
+name: App Store (ảnh + video + gửi duyệt)
+
+# Chụp ảnh màn hình + quay video app chạy thật trên simulator (chế độ -shot / -demo của app),
+# điền thông tin App Store, tải ảnh, đính kèm video cho người duyệt, gắn build mới nhất, rồi gửi duyệt App Store.
+# Cần apps/<slug>/appstore.json. App Privacy ("Không thu thập dữ liệu") phải điền 1 lần trên web.
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "Slug app (vd boivui)"
+        required: true
+      submit:
+        description: "Gửi duyệt luôn (yes) hay chỉ chuẩn bị (no)"
+        required: false
+        default: "yes"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: appstore-${{ inputs.app }}
+  cancel-in-progress: false
+
+jobs:
+  appstore:
+    runs-on: macos-15
+    timeout-minutes: 50
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Chọn Xcode 16 (simulator iOS 18 chạy ổn định)
+        run: |
+          X=$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+
+      - name: Chuẩn bị (key, kit.json, app)
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          P8_2: ${{ secrets.ASC_KEY_P8_2 }}
+          P8_3: ${{ secrets.ASC_KEY_P8_3 }}
+          P8_4: ${{ secrets.ASC_KEY_P8_4 }}
+          P8_5: ${{ secrets.ASC_KEY_P8_5 }}
+          P8_6: ${{ secrets.ASC_KEY_P8_6 }}
+          P8_7: ${{ secrets.ASC_KEY_P8_7 }}
+          P8_8: ${{ secrets.ASC_KEY_P8_8 }}
+          P8_9: ${{ secrets.ASC_KEY_P8_9 }}
+          APP_IN: ${{ inputs.app }}
+        run: |
+          test -f "apps/$APP_IN/appstore.json" || { echo "::error::Thiếu apps/$APP_IN/appstore.json"; exit 1; }
+          bash ci/prep.sh slug "$APP_IN"
+
+      - name: Build cho simulator
+        run: |
+          set -o pipefail
+          brew install xcodegen >/dev/null 2>&1 || true
+          cd "$APP_DIR" && xcodegen generate
+          xcodebuild -project "$APP_SCHEME.xcodeproj" -scheme "$APP_SCHEME" -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" build \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build.log"
+
+      - name: Chụp ảnh + quay video
+        timeout-minutes: 20
+        run: |
+          APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Debug-iphonesimulator/*.app | head -1)
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys,re
+          d=json.load(sys.stdin)["devices"]; best=None
+          for rt,devs in d.items():
+              if "iOS-18" not in rt: continue
+              for x in devs:
+                  n=x["name"]
+                  if "Pro Max" in n:
+                      num=int((re.findall(r"\d+",n) or ["0"])[0])
+                      if best is None or num>best[0]: best=(num,x["udid"],n)
+          print(best[1]); print(best[2],file=sys.stderr)')
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl ui "$UDID" appearance light
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          M="$RUNNER_TEMP/media"; mkdir -p "$M/shots"
+          read -r SECS SHOTS < <("$PY" -c 'import json,sys;d=json.load(open(sys.argv[1]));print(d.get("demoSeconds",28)," ".join(d["shots"]))' "$APP_DIR/appstore.json")
+          i=0
+          for s in $SHOTS; do
+            i=$((i+1))
+            xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+            xcrun simctl launch "$UDID" "$BUNDLE_ID" -shot "$s"
+            sleep 10
+            xcrun simctl io "$UDID" screenshot "$M/shots/$(printf %02d $i)-$s.png"
+          done
+          sips -g pixelWidth -g pixelHeight "$M"/shots/01-*.png
+          xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+          sleep 2
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$M/demo-raw.mp4" &
+          REC=$!
+          sleep 2
+          xcrun simctl launch "$UDID" "$BUNDLE_ID" -demo
+          sleep "$SECS"
+          kill -INT $REC; wait $REC || true
+          # Thu nhỏ cho dễ xem/tải (ffmpeg có sẵn trên máy Mac của GitHub thì dùng, không thì giữ bản gốc)
+          if command -v ffmpeg >/dev/null; then
+            ffmpeg -loglevel error -y -i "$M/demo-raw.mp4" -vf "scale=-2:1280,fps=30" -c:v libx264 -pix_fmt yuv420p -crf 26 -movflags +faststart -an "$M/${APP_SLUG}-demo.mp4"
+          else
+            cp "$M/demo-raw.mp4" "$M/${APP_SLUG}-demo.mp4"
+          fi
+          rm -f "$M/demo-raw.mp4"
+          ls -la "$M" "$M/shots"
+          echo "MEDIA=$M" >> "$GITHUB_ENV"
+
+      - name: Lưu ảnh + video lên nhánh media
+        run: |
+          cd "$MEDIA"
+          git init -q -b "media-$APP_SLUG"
+          git config user.name kit-ci; git config user.email kit-ci@users.noreply.github.com
+          git add -A && git commit -q -m "Ảnh + video App Store $APP_SLUG ${GITHUB_RUN_ID}"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}" "HEAD:media-$APP_SLUG"
+
+      - name: Điền thông tin, tải ảnh + video, gắn build, gửi duyệt
+        env:
+          SUBMIT: ${{ inputs.submit }}
+        run: |
+          MODE=nosubmit; [ "$SUBMIT" = "yes" ] && MODE=submit
+          "$PY" ci/appstore.py "$BUNDLE_ID" "$MEDIA/shots" "$MEDIA/${APP_SLUG}-demo.mp4" "$MODE"
