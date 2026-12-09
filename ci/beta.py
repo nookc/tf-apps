@@ -119,19 +119,35 @@ def add_to_group(app, group, what):
     print("  bật link công khai:", "OK" if st < 300 else f"LỖI {st} {json.dumps(r)[:300]}")
 
     want = (os.environ.get("BUILD_NO") or "").strip()
-    print("== Chờ Apple xử lý build", want or "mới nhất", "(thường 5–20 phút)")
-    for _ in range(60):
+    # Chờ tối đa WAIT_MINUTES phút. Phải THẤP HƠN timeout-minutes của job, nếu không job bị
+    # GitHub cắt giữa vòng chờ: log mất sạch và build không kịp được đưa vào nhóm.
+    wait_min = int(os.environ.get("WAIT_MINUTES") or 25)
+    print(f"== Chờ Apple xử lý build {want or 'mới nhất'} (thường 5–20 phút, tối đa {wait_min} phút)")
+    sys.stdout.flush()
+    done = False
+    for i in range(wait_min):
         q = urllib.parse.urlencode({"filter[app]": app, "sort": "-uploadedDate", "limit": "5"})
         bs = asc.call("GET", f"/builds?{q}").get("data", [])
         b = next((x for x in bs if x["attributes"]["version"] == want), None) if want else (bs[0] if bs else None)
-        if b and b["attributes"]["processingState"] == "VALID":
-            print("  build", b["attributes"]["version"], "đã xử lý xong")
+        state = b["attributes"]["processingState"] if b else "chưa thấy build"
+        if b and state == "VALID":
+            print(f"  [{i + 1}/{wait_min}] build {b['attributes']['version']} đã xử lý xong")
+            done = True
             break
-        if b and b["attributes"]["processingState"] in ("FAILED", "INVALID"):
-            sys.exit("Apple báo build lỗi khi xử lý: " + b["attributes"]["processingState"])
+        if b and state in ("FAILED", "INVALID"):
+            sys.exit("Apple báo build lỗi khi xử lý: " + state)
+        # In mỗi phút để log luôn có dấu vết, kể cả khi job bị cắt giữa chừng.
+        print(f"  [{i + 1}/{wait_min}] {state}, chờ tiếp…")
+        sys.stdout.flush()
         time.sleep(60)
-    else:
-        sys.exit(f"Quá 60 phút build {want} chưa xử lý xong; chạy lại sau.")
+    if not done:
+        # Build đã nằm trên Apple rồi, chỉ là xử lý chậm: không coi là hỏng.
+        print(f"::warning::Quá {wait_min} phút build {want} vẫn chưa xử lý xong. Build đã tải lên Apple, "
+              f"chỉ chưa kịp đưa vào nhóm TestFlight. Chạy lại workflow 'Gửi duyệt lại TestFlight' "
+              f"sau ít phút để đưa vào nhóm.")
+        g = asc.call("GET", f"/betaGroups/{gid}")["data"]["attributes"]
+        print("LINK TESTFLIGHT CÔNG KHAI:", g.get("publicLink"))
+        return
     try:
         asc.submit_beta(group, what)
     finally:
