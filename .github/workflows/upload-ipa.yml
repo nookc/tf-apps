@@ -114,6 +114,11 @@ jobs:
           grep -q "UPLOAD SUCCEEDED" "$RUNNER_TEMP/altool.log" || { echo "::error::Apple từ chối bản tải lên (xem log phía trên)."; exit 1; }
 
       - name: TestFlight (nhóm công khai, gửi duyệt nếu cần)
+        # Chờ Apple xử lý tối đa 25 phút: phải thấp hơn timeout-minutes của job (45) trừ đi
+        # thời gian ký + tải lên, nếu không job bị cắt giữa vòng chờ và mất sạch log.
+        env:
+          WAIT_MINUTES: "25"
+        timeout-minutes: 30
         run: '"$PY" ci/beta.py "$APP_DIR" "$TF_GROUP"'
 
       - name: Cập nhật trạng thái cho exe
