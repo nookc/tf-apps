@@ -44,6 +44,21 @@ if [ -n "$SET_VER" ]; then
     || "$PB" -c "Add :CFBundleShortVersionString string $SET_VER" "$APP/Info.plist"
   echo "Số phiên bản: $OLD -> $SET_VER"
 fi
+# Khai mã hoá (export compliance). Thiếu khai thì Apple không cho đưa build cho người thử bên ngoài:
+# "Build is not in an externally assignable state" / MISSING_EXPORT_COMPLIANCE.
+# Đặt false = app chỉ dùng mã hoá chuẩn của iOS (HTTPS), không cần giấy phép xuất khẩu.
+# App có mã hoá riêng thì phải tự khai trên App Store Connect, đặt EXPORT_ENCRYPTION=1 để bỏ qua bước này.
+if [ "${EXPORT_ENCRYPTION:-0}" = "1" ]; then
+  echo "Khai mã hoá: bỏ qua (EXPORT_ENCRYPTION=1), tự khai trên App Store Connect."
+else
+  CUR=$("$PB" -c 'Print :ITSAppUsesNonExemptEncryption' "$APP/Info.plist" 2>/dev/null || echo "")
+  if [ -z "$CUR" ]; then
+    "$PB" -c "Add :ITSAppUsesNonExemptEncryption bool false" "$APP/Info.plist"
+    echo "Khai mã hoá: thêm ITSAppUsesNonExemptEncryption = false"
+  else
+    echo "Khai mã hoá: đã có sẵn ($CUR)"
+  fi
+fi
 # Apple chỉ nhận app có iOS tối thiểu >= 13 (từ 9/2026): nâng MinimumOSVersion nếu thấp hơn
 MINOS=$("$PB" -c 'Print :MinimumOSVersion' "$APP/Info.plist" 2>/dev/null || echo "")
 if [ -n "$MINOS" ] && [ "${MINOS%%.*}" -lt 13 ] 2>/dev/null; then
