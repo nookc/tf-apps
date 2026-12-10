@@ -51,6 +51,15 @@
       "name": "Bói Vui - Quẻ Mỗi Ngày",
       "scheme": "BoiVui",
       "slug": "boivui"
+    },
+    {
+      "account": "2N6747NUA4",
+      "bundle_id": "com.nookc.meotinhoc",
+      "executable": "MeoTinHoc",
+      "group": "Công khai",
+      "name": "Mẹo Tin Học - Phím Tắt",
+      "scheme": "MeoTinHoc",
+      "slug": "meotinhoc"
     }
   ],
   "asc_issuer_id": "b7a057a7-cf05-495b-b999-69dd6c063163",
