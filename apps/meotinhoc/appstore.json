@@ -1,0 +1,21 @@
+{
+  "locale": "vi",
+  "privacyUrl": "https://nookc.github.io/camnang-army-privacy/meotinhoc",
+  "supportUrl": "https://www.facebook.com/nookc01/",
+  "copyright": "2026 Duc Dang",
+  "contentRights": "DOES_NOT_USE_THIRD_PARTY_CONTENT",
+  "subtitle": "Mẹo máy tính & phím tắt",
+  "category": "EDUCATION",
+  "secondaryCategory": "UTILITIES",
+  "keywords": "mẹo,tin học,máy tính,phím tắt,windows,mac,excel,word,wifi,bảo mật",
+  "promotionalText": "Hơn 40 mẹo máy tính từng bước và bảng phím tắt Windows / Mac, dùng không cần mạng.",
+  "description": "Mẹo Tin Học là sổ tay mẹo máy tính bằng tiếng Việt: hơn 40 mẹo theo chủ đề (Windows, macOS, iPhone, trình duyệt, Word & Excel, bảo mật, mạng, bảo trì máy), có hướng dẫn từng bước, và bảng phím tắt chuyển qua lại giữa Windows và Mac. Tìm kiếm không dấu, lưu mẹo hay dùng, chia sẻ mẹo cho bạn bè. Không cần tài khoản, không kết nối mạng, dữ liệu chỉ lưu trên máy.",
+  "reviewNotes": "Purpose: Mẹo Tin Học (Computer Tips) is an offline Vietnamese handbook of practical computer tips.\nAudience: everyday computer and phone users in Vietnam who want quick, step-by-step help.\nHow to use: no login, no account, no sample files needed. Tab 'Mẹo' (Tips): a tip of the day plus 8 categories (Windows, macOS, iPhone, browsers, Word & Excel, security, network, maintenance), 40+ tips with numbered steps; search works with or without Vietnamese accents. Open a tip to bookmark it or share it as text. Tab 'Phím tắt' (Shortcuts): keyboard shortcuts grouped by task, with a Windows/macOS switch and search. Tab 'Đã lưu' (Saved): bookmarked tips; swipe to delete.\nExternal services: none. No network access, no third-party SDKs, no analytics, no ads, no payments, no AI services. Bookmarks are stored only on the device (UserDefaults).\nRegions: works the same in all regions (Vietnamese interface).\nThird-party content: none. All tips and text were written for this app; product names (Windows, macOS, Excel, Chrome…) are only mentioned to describe which software a tip applies to.",
+  "shots": [
+    "home",
+    "detail",
+    "shortcuts",
+    "saved"
+  ],
+  "demoSeconds": 30
+}

@@ -1,0 +1,9 @@
+{
+  "locale": "vi",
+  "privacy_url": "https://nookc.github.io/camnang-army-privacy/meotinhoc",
+  "feedback_email": "",
+  "description": "Mẹo Tin Học là sổ tay mẹo máy tính bằng tiếng Việt: hơn 40 mẹo theo chủ đề (Windows, macOS, iPhone, trình duyệt, Word & Excel, bảo mật, mạng, bảo trì máy), có hướng dẫn từng bước, và bảng phím tắt chuyển qua lại giữa Windows và Mac. Tìm kiếm không dấu, lưu mẹo hay dùng, chia sẻ mẹo cho bạn bè. Không cần tài khoản, không kết nối mạng, dữ liệu chỉ lưu trên máy.",
+  "what_to_test": "Mở tab Mẹo, xem Mẹo hôm nay và vài chủ đề. Thử tìm kiếm (gõ có dấu hoặc không dấu, vd \"chup man hinh\"). Mở một mẹo, chạm dấu trang để lưu, chạm nút chia sẻ. Qua tab Phím tắt, chuyển Windows ↔ macOS và tìm \"dán\". Tab Đã lưu: vuốt để xoá. Báo giúp nếu mẹo nào sai hoặc thiếu.",
+  "review_notes": "Purpose: Mẹo Tin Học (Computer Tips) is an offline Vietnamese handbook of practical computer tips.\nAudience: everyday computer and phone users in Vietnam who want quick, step-by-step help.\nHow to use: no login, no account, no sample files needed. Tab 'Mẹo' (Tips): a tip of the day plus 8 categories (Windows, macOS, iPhone, browsers, Word & Excel, security, network, maintenance), 40+ tips with numbered steps; search works with or without Vietnamese accents. Open a tip to bookmark it or share it as text. Tab 'Phím tắt' (Shortcuts): keyboard shortcuts grouped by task, with a Windows/macOS switch and search. Tab 'Đã lưu' (Saved): bookmarked tips; swipe to delete.\nExternal services: none. No network access, no third-party SDKs, no analytics, no ads, no payments, no AI services. Bookmarks are stored only on the device (UserDefaults).\nRegions: works the same in all regions (Vietnamese interface).\nThird-party content: none. All tips and text were written for this app; product names (Windows, macOS, Excel, Chrome…) are only mentioned to describe which software a tip applies to.",
+  "demo_account": null
+}
