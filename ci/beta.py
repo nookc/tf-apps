@@ -88,6 +88,25 @@ def copied_contact(kit):
     return None
 
 
+def set_export_compliance(b):
+    """Khai mã hoá cho build vừa tải lên.
+
+    Thiếu khai thì Apple không cho đưa build cho người thử bên ngoài:
+    "Build is not in an externally assignable state" / MISSING_EXPORT_COMPLIANCE.
+    IPA ký lại đã có sẵn ITSAppUsesNonExemptEncryption=false trong Info.plist; hàm này lo
+    các build cũ (tải lên trước khi có khai) để khỏi phải vào App Store Connect bấm tay.
+    """
+    if (b["attributes"].get("usesNonExemptEncryption")) is not None:
+        return  # đã khai rồi (dù true hay false)
+    st, r = asc.call_raw("PATCH", f"/builds/{b['id']}", {"data": {
+        "type": "builds", "id": b["id"], "attributes": {"usesNonExemptEncryption": False}}})
+    if st < 300:
+        print("  khai mã hoá: OK (app chỉ dùng mã hoá chuẩn của iOS)")
+    else:
+        print(f"::warning::Không khai được mã hoá qua API ({st}). Vào App Store Connect → TestFlight → "
+              f"build này → trả lời câu hỏi mã hoá, rồi chạy lại 'Gửi duyệt lại TestFlight'.")
+
+
 def add_to_group(app, group, what):
     ext = [g for g in asc.call("GET", f"/apps/{app}/betaGroups?limit=50").get("data", []) if not g["attributes"]["isInternalGroup"]]
     # Dán link TestFlight (https://testflight.apple.com/join/XXXX) -> đưa build vào đúng nhóm có link đó
@@ -132,6 +151,7 @@ def add_to_group(app, group, what):
         state = b["attributes"]["processingState"] if b else "chưa thấy build"
         if b and state == "VALID":
             print(f"  [{i + 1}/{wait_min}] build {b['attributes']['version']} đã xử lý xong")
+            set_export_compliance(b)
             done = True
             break
         if b and state in ("FAILED", "INVALID"):
