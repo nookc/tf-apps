@@ -1,0 +1,196 @@
+{
+  "updated": "2026-12-12T15:39:44Z",
+  "apps": {
+    "com.nookc.chiatien": {
+      "name": "Chia Tiền Nhóm - Chia Bill",
+      "app_id": "6841238573",
+      "account": "Tài khoản chính",
+      "version": "1.0.1",
+      "build": "6",
+      "uploaded": "2026-12-10T07:05:02-08:00",
+      "state": "IN_BETA_TESTING",
+      "stateVi": "Đang cho thử",
+      "link": "https://testflight.apple.com/join/u4C7tVwQ",
+      "groups": [
+        {
+          "name": "Công khai",
+          "link": "https://testflight.apple.com/join/u4C7tVwQ",
+          "on": true
+        },
+        {
+          "name": "Doc",
+          "link": "https://testflight.apple.com/join/EM1tubR6",
+          "on": true
+        },
+        {
+          "name": "Hi",
+          "link": "",
+          "on": false
+        }
+      ]
+    },
+    "com.nookc.ghidiem": {
+      "name": "Ghi Điểm - Sổ Điểm Bài",
+      "app_id": "6841240359",
+      "account": "Tài khoản chính",
+      "version": "1.0.1",
+      "build": "4",
+      "uploaded": "2026-12-02T13:12:23-08:00",
+      "state": "IN_BETA_TESTING",
+      "stateVi": "Đang cho thử",
+      "link": "https://testflight.apple.com/join/9bk6TrSy",
+      "groups": [
+        {
+          "name": "Dọc",
+          "link": "https://testflight.apple.com/join/FubPEcag",
+          "on": true
+        },
+        {
+          "name": "Mew",
+          "link": "https://testflight.apple.com/join/9bk6TrSy",
+          "on": true
+        },
+        {
+          "name": "Ngang hd",
+          "link": "https://testflight.apple.com/join/r35V3seu",
+          "on": true
+        }
+      ]
+    },
+    "com.nookc.demngay": {
+      "name": "Đếm Ngày - Đếm Ngược Sự Kiện",
+      "app_id": "6842643939",
+      "account": "Tài khoản chính",
+      "version": "1.0",
+      "build": "4",
+      "uploaded": "2026-12-04T00:52:12-08:00",
+      "state": "BETA_APPROVED",
+      "stateVi": "Đã duyệt",
+      "link": "https://testflight.apple.com/join/MPyjjH99",
+      "groups": [
+        {
+          "name": "Công khai",
+          "link": "https://testflight.apple.com/join/MPyjjH99",
+          "on": true
+        }
+      ]
+    },
+    "com.nookc.bamgio": {
+      "name": "Bấm Giờ - Hẹn Giờ",
+      "app_id": "6843743726",
+      "account": "nockhoasen 37",
+      "version": "1.0.1",
+      "build": "5",
+      "uploaded": "2026-12-10T09:31:08-08:00",
+      "state": "READY_FOR_BETA_SUBMISSION",
+      "stateVi": "Chưa gửi duyệt",
+      "link": "https://testflight.apple.com/join/NXg3Gh7n",
+      "groups": [
+        {
+          "name": "Công khai",
+          "link": "https://testflight.apple.com/join/NXg3Gh7n",
+          "on": true
+        }
+      ]
+    },
+    "com.nookc.boivui": {
+      "name": "Bói Vui - Quẻ Mỗi Ngày",
+      "app_id": "6843744330",
+      "account": "nockhoasen 37",
+      "version": "1.0.1",
+      "build": "3",
+      "uploaded": "2026-12-10T10:07:50-08:00",
+      "state": "READY_FOR_BETA_SUBMISSION",
+      "stateVi": "Chưa gửi duyệt",
+      "link": "https://testflight.apple.com/join/e1nn6S76",
+      "groups": [
+        {
+          "name": "Công khai",
+          "link": "https://testflight.apple.com/join/e1nn6S76",
+          "on": true
+        },
+        {
+          "name": "tesst",
+          "link": "https://testflight.apple.com/join/x4A977t1",
+          "on": true
+        },
+        {
+          "name": "Hi",
+          "link": "",
+          "on": false
+        }
+      ]
+    },
+    "com.nookc.meotinhoc": {
+      "name": "Mẹo Tin Học - Phím Tắt",
+      "app_id": "6845747780",
+      "account": "Dev 3 (nookc2001)",
+      "version": "1.0",
+      "build": "1",
+      "uploaded": "2026-12-10T13:06:07-08:00",
+      "state": "IN_BETA_TESTING",
+      "stateVi": "Đang cho thử",
+      "link": "https://testflight.apple.com/join/JXjNcKTC",
+      "groups": [
+        {
+          "name": "Công khai",
+          "link": "https://testflight.apple.com/join/JXjNcKTC",
+          "on": true
+        }
+      ]
+    },
+    "com.army2hi.guide": {
+      "name": "Cẩm nang Army",
+      "app_id": "6837651887",
+      "account": "Tài khoản chính",
+      "version": "1.0.1",
+      "build": "8",
+      "uploaded": "2026-12-10T09:19:20-08:00",
+      "state": "IN_BETA_TESTING",
+      "stateVi": "Đang cho thử",
+      "link": "https://testflight.apple.com/join/DZ7rGVNc",
+      "groups": [
+        {
+          "name": "HD",
+          "link": "https://testflight.apple.com/join/DZ7rGVNc",
+          "on": true
+        },
+        {
+          "name": "Ppp",
+          "link": "https://testflight.apple.com/join/H94Rwpep",
+          "on": true
+        }
+      ]
+    },
+    "com.army2hi.game": {
+      "name": "Army2 Hi",
+      "app_id": "6837660931",
+      "account": "Tài khoản chính",
+      "error": "chưa có build",
+      "groups": []
+    }
+  },
+  "accounts": [
+    {
+      "name": "Tài khoản chính",
+      "key_id": "J3B64Q2C7D",
+      "team": "732936DZ3D",
+      "apps": 5,
+      "error": ""
+    },
+    {
+      "name": "nockhoasen 37",
+      "key_id": "JCKH3BCS9Z",
+      "team": "LQ466MHCHG",
+      "apps": 2,
+      "error": ""
+    },
+    {
+      "name": "Dev 3 (nookc2001)",
+      "key_id": "2N6747NUA4",
+      "team": "N2U55848QD",
+      "apps": 1,
+      "error": ""
+    }
+  ]
+}
