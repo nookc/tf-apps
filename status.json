@@ -1,0 +1,159 @@
+{
+  "updated": "2026-12-19T09:17:13Z",
+  "apps": {
+    "com.nookc.chiatien": {
+      "name": "Chia Tiền Nhóm - Chia Bill",
+      "app_id": "6841238573",
+      "account": "Tài khoản chính",
+      "version": "1.0.1",
+      "build": "9",
+      "uploaded": "2026-12-19T01:07:01-08:00",
+      "state": "IN_BETA_TESTING",
+      "stateVi": "Đang cho thử",
+      "link": "https://testflight.apple.com/join/u4C7tVwQ",
+      "groups": [
+        {
+          "name": "Công khai",
+          "link": "https://testflight.apple.com/join/u4C7tVwQ",
+          "on": true
+        },
+        {
+          "name": "Doc",
+          "link": "https://testflight.apple.com/join/EM1tubR6",
+          "on": true
+        },
+        {
+          "name": "Hi",
+          "link": "",
+          "on": false
+        }
+      ]
+    },
+    "com.nookc.ghidiem": {
+      "name": "Ghi Điểm - Sổ Điểm Bài",
+      "app_id": "6841240359",
+      "account": "Tài khoản chính",
+      "version": "1.0.1",
+      "build": "5",
+      "uploaded": "2026-12-17T07:48:42-08:00",
+      "state": "IN_BETA_TESTING",
+      "stateVi": "Đang cho thử",
+      "link": "https://testflight.apple.com/join/9bk6TrSy",
+      "groups": [
+        {
+          "name": "Army",
+          "link": "https://testflight.apple.com/join/cqUUKUqj",
+          "on": true
+        },
+        {
+          "name": "Dọc",
+          "link": "https://testflight.apple.com/join/FubPEcag",
+          "on": true
+        },
+        {
+          "name": "Mew",
+          "link": "https://testflight.apple.com/join/9bk6TrSy",
+          "on": true
+        },
+        {
+          "name": "Ngang hd",
+          "link": "https://testflight.apple.com/join/r35V3seu",
+          "on": true
+        }
+      ]
+    },
+    "com.nookc.demngay": {
+      "name": "Đếm Ngày - Đếm Ngược Sự Kiện",
+      "app_id": "6842643939",
+      "account": "Tài khoản chính",
+      "version": "1.0",
+      "build": "6",
+      "uploaded": "2026-12-14T03:36:08-08:00",
+      "state": "IN_BETA_TESTING",
+      "stateVi": "Đang cho thử",
+      "link": "https://testflight.apple.com/join/MPyjjH99",
+      "groups": [
+        {
+          "name": "Công khai",
+          "link": "https://testflight.apple.com/join/MPyjjH99",
+          "on": true
+        },
+        {
+          "name": "J2me",
+          "link": "https://testflight.apple.com/join/Tau55M48",
+          "on": true
+        },
+        {
+          "name": "Army2",
+          "link": "",
+          "on": false
+        }
+      ]
+    },
+    "com.nookc.bamgio": {
+      "name": "Bấm Giờ - Hẹn Giờ",
+      "error": "chưa tạo app trên App Store Connect"
+    },
+    "com.nookc.boivui": {
+      "name": "Bói Vui - Quẻ Mỗi Ngày",
+      "error": "chưa tạo app trên App Store Connect"
+    },
+    "com.nookc.meotinhoc": {
+      "name": "Mẹo Tin Học - Phím Tắt",
+      "error": "chưa tạo app trên App Store Connect"
+    },
+    "com.army2hi.guide": {
+      "name": "Cẩm nang Army",
+      "app_id": "6837651887",
+      "account": "Tài khoản chính",
+      "version": "1.0.1",
+      "build": "11",
+      "uploaded": "2026-12-19T01:15:47-08:00",
+      "state": "IN_BETA_TESTING",
+      "stateVi": "Đang cho thử",
+      "link": "https://testflight.apple.com/join/DZ7rGVNc",
+      "groups": [
+        {
+          "name": "HD",
+          "link": "https://testflight.apple.com/join/DZ7rGVNc",
+          "on": true
+        },
+        {
+          "name": "Ppp",
+          "link": "https://testflight.apple.com/join/H94Rwpep",
+          "on": true
+        }
+      ]
+    },
+    "com.army2hi.game": {
+      "name": "Army2 Hi",
+      "app_id": "6837660931",
+      "account": "Tài khoản chính",
+      "error": "chưa có build",
+      "groups": []
+    }
+  },
+  "accounts": [
+    {
+      "name": "Tài khoản chính",
+      "key_id": "J3B64Q2C7D",
+      "team": "732936DZ3D",
+      "apps": 5,
+      "error": ""
+    },
+    {
+      "name": "nockhoasen 37",
+      "key_id": "JCKH3BCS9Z",
+      "team": "LQ466MHCHG",
+      "apps": 0,
+      "error": "Apple từ chối key (HTTP 401)"
+    },
+    {
+      "name": "Dev 3 (nookc2001)",
+      "key_id": "2N6747NUA4",
+      "team": "N2U55848QD",
+      "apps": 0,
+      "error": "Apple từ chối key (HTTP 401)"
+    }
+  ]
+}
